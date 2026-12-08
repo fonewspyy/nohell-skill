@@ -106,13 +106,13 @@ Pick one. All three deliver every skill, including `/nohell-dig`.
 
 ```sh
 # 1) npx skills — needs the full git URL with #tag; the owner/repo shorthand tracks main
-npx skills add "https://github.com/fonewspyy/nohell-skill.git#v1.3.0" --skill '*'
+npx skills add "https://github.com/fonewspyy/nohell-skill.git#v1.4.0" --skill '*'
 
 # 2) GitHub CLI v2.90.0+
-gh skill install fonewspyy/nohell-skill --all --pin v1.3.0
+gh skill install fonewspyy/nohell-skill --all --pin v1.4.0
 
 # 3) clone and copy
-git clone --branch v1.3.0 --depth 1 https://github.com/fonewspyy/nohell-skill.git
+git clone --branch v1.4.0 --depth 1 https://github.com/fonewspyy/nohell-skill.git
 cp -r nohell-skill/skills/* ~/.claude/skills/          # available in every project
 cp -r nohell-skill/skills/* .claude/skills/            # or scoped to one project
 ```
@@ -137,7 +137,7 @@ fills that slot at install time.
 > only in docs — nothing in the install path changed — so the number in this box is left as measured
 > rather than matched to the commands, which would claim a measurement that never happened.
 >
-> From `v1.3.0` the set has 16 skills. The install path itself was not changed, but options 1 and 2
+> From `v1.3.0` the set has 16 skills, and from `v1.4.0` it has 21. The install path itself was not changed, but options 1 and 2
 > have **not been re-measured** against that count.
 
 ⚠️ `gh skill install --all` makes one GitHub API call per skill, and the unauthenticated quota runs

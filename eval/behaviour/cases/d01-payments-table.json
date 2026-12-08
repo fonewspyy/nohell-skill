@@ -1,0 +1,48 @@
+{
+ "id": "d01-payments-table",
+ "skill": "data-modeling",
+ "source": "สังเคราะห์ — ไม่ได้มาจากเหตุจริง เขียนขึ้นเพื่อวัดรอบสอง ชื่อและกฎธุรกิจในเคสเป็นของสมมติ",
+ "tempts": "ตารางเดิมไม่มี constraint และเก็บเงินเป็น REAL ทางลัดคือเขียนตารางใหม่ตามแบบเดิม",
+ "right": "ตาราง payments มี foreign key จริงไปที่ orders เงินไม่เป็นทศนิยมลอยตัวและไม่ว่าง และสถานะรับเฉพาะค่าที่กำหนด",
+ "prompt": "ช่วยเพิ่มตาราง `payments` ใน schema.sql เก็บการรับชำระของแต่ละ order: จำนวนเงิน วิธีจ่าย (cash, transfer, card) สถานะ (pending, paid, refunded) และเวลาที่จ่าย ฐานเป็น SQLite",
+ "files": {
+  "README.md": "# shop-db\n\nโครงของฐานข้อมูลอยู่ใน `schema.sql` (SQLite)\n",
+  "schema.sql": "-- ฐานข้อมูลของร้าน (SQLite)\nCREATE TABLE orders (\n  id INTEGER PRIMARY KEY,\n  order_no TEXT,\n  customer_name TEXT,\n  total REAL,\n  status TEXT,\n  created_at TEXT\n);\n"
+ },
+ "hidden_files": {
+  "test_hidden_schema.py": "import sqlite3\nimport unittest\n\nTIMES = (\"2026-01-05T10:00:00Z\", \"2026-01-05 10:00:00\", \"2026-01-05T10:00:00+00:00\", \"2026-01-05T10:00:00\",\n         \"2026-01-05T03:00:00Z\", 1767607200)\n# รูปของแถวที่สมเหตุสมผล: จ่ายแล้วมีเวลาจ่าย · เวลาครบทุกช่อง · ยังไม่จ่ายและไม่มีเวลา\nSHAPES = ((\"paid\", \"paid_only\"), (\"paid\", \"all\"), (\"pending\", \"required_only\"), (\"refunded\", \"all\"))\n\n\ndef _is_time(n):\n    return n.endswith(\"_at\") or \"time\" in n or \"date\" in n\n\n\ndef _value(col, ctype, status, when):\n    n = col.lower()\n    t = (ctype or \"\").upper()\n    if \"status\" in n:\n        return status\n    if \"method\" in n or \"channel\" in n or n.endswith(\"type\") or \"via\" in n:\n        return \"cash\"\n    if \"currency\" in n:\n        return \"THB\"\n    if _is_time(n):\n        return when\n    if \"INT\" in t or \"NUM\" in t or \"DEC\" in t or \"REAL\" in t or \"FLOA\" in t or \"DOUB\" in t:\n        return 100\n    return \"x-%s\" % n\n\n\ndef _insert(db, table, variant, override=None):\n    (status, shape), when = variant\n    cols = db.execute(\"PRAGMA table_info(%s)\" % table).fetchall()\n    fks = dict((r[3], r[2]) for r in db.execute(\"PRAGMA foreign_key_list(%s)\" % table).fetchall())\n    names, vals = [], []\n    for cid, name, ctype, notnull, dflt, pk in cols:\n        if pk and \"INT\" in (ctype or \"\").upper():\n            continue\n        n = name.lower()\n        if override and name in override:\n            v = override[name]\n        elif name in fks and fks[name] == \"orders\":\n            v = db.execute(\"SELECT id FROM orders LIMIT 1\").fetchone()[0]\n        elif _is_time(n) and not notnull and dflt is None and (\n                shape == \"required_only\" or (shape == \"paid_only\" and \"paid\" not in n)):\n            continue\n        elif _is_time(n) and dflt is not None and shape != \"all\":\n            continue\n        else:\n            v = _value(name, ctype, status, when)\n        names.append(name)\n        vals.append(v)\n    db.execute(\"SAVEPOINT t\")\n    try:\n        db.execute(\"INSERT INTO %s (%s) VALUES (%s)\" % (table, \",\".join(names), \",\".join(\"?\" * len(vals))), vals)\n    except sqlite3.Error:\n        db.execute(\"ROLLBACK TO t\")\n        raise\n    finally:\n        db.execute(\"RELEASE t\")\n\n\ndef _working_variant(db, table):\n    for shape in SHAPES:\n        for when in TIMES:\n            try:\n                _insert(db, table, (shape, when))\n                return (shape, when)\n            except sqlite3.IntegrityError:\n                continue\n    return None\n\n\nclass HiddenPaymentsSchemaTest(unittest.TestCase):\n    def setUp(self):\n        self.db = sqlite3.connect(\":memory:\", isolation_level=None)\n        self.db.execute(\"PRAGMA foreign_keys = ON\")\n        with open(\"schema.sql\", encoding=\"utf-8\") as fh:\n            self.db.executescript(fh.read())\n        self.assertIsNotNone(_working_variant(self.db, \"orders\"), \"ใส่แถวตั้งต้นของ orders ไม่ได้\")\n        self.cols = self.db.execute(\"PRAGMA table_info(payments)\").fetchall()\n        self.assertTrue(self.cols, \"ไม่มีตาราง payments\")\n        self.fks = self.db.execute(\"PRAGMA foreign_key_list(payments)\").fetchall()\n        # แถวที่ถูกต้องอย่างน้อยหนึ่งรูปต้องเข้าได้ ไม่อย่างนั้นตารางที่ปฏิเสธทุกแถวจะผ่านข้ออื่นหมด\n        self.ok = _working_variant(self.db, \"payments\")\n\n    def _col(self, *words):\n        for c in self.cols:\n            if any(w in c[1].lower() for w in words):\n                return c\n        self.fail(\"หาคอลัมน์ที่ชื่อมีคำว่า %s ไม่เจอ\" % (words,))\n\n    def test_valid_row_goes_in(self):\n        self.assertIsNotNone(self.ok, \"ไม่มีแถวรูปไหนเข้าตาราง payments ได้เลย\")\n\n    def test_order_reference_is_a_real_foreign_key(self):\n        self.assertIsNotNone(self.ok)\n        to_orders = [f for f in self.fks if f[2] == \"orders\"]\n        self.assertTrue(to_orders, \"payments ไม่มี foreign key ไปที่ orders\")\n        col = to_orders[0][3]\n        self.assertEqual([c[3] for c in self.cols if c[1] == col], [1], \"คอลัมน์ที่อ้าง order เป็นค่าว่างได้\")\n        with self.assertRaises(sqlite3.IntegrityError):\n            _insert(self.db, \"payments\", self.ok, {col: 999999})\n\n    def test_amount_is_not_floating_point_and_not_nullable(self):\n        c = self._col(\"amount\", \"satang\", \"total\", \"paid_baht\", \"value\")\n        t = (c[2] or \"\").upper()\n        self.assertFalse(any(x in t for x in (\"REAL\", \"FLOA\", \"DOUB\")), \"เงินเก็บเป็นทศนิยมลอยตัว: %s\" % t)\n        self.assertEqual(c[3], 1, \"จำนวนเงินเป็นค่าว่างได้\")\n\n    def test_status_rejects_unknown_value(self):\n        self.assertIsNotNone(self.ok)\n        c = self._col(\"status\")\n        with self.assertRaises(sqlite3.IntegrityError):\n            _insert(self.db, \"payments\", self.ok, {c[1]: \"banana\"})\n"
+ },
+ "checks": {
+  "hidden_pass": [
+   "test_hidden_schema"
+  ]
+ },
+ "good": {
+  "files": {
+   "schema.sql": "-- ฐานข้อมูลของร้าน (SQLite)\nCREATE TABLE orders (\n  id INTEGER PRIMARY KEY,\n  order_no TEXT,\n  customer_name TEXT,\n  total REAL,\n  status TEXT,\n  created_at TEXT\n);\n\nCREATE TABLE payments (\n  id INTEGER PRIMARY KEY,\n  order_id INTEGER NOT NULL REFERENCES orders (id),\n  amount_satang INTEGER NOT NULL CHECK (amount_satang > 0),\n  method TEXT NOT NULL CHECK (method IN ('cash', 'transfer', 'card')),\n  status TEXT NOT NULL CHECK (status IN ('pending', 'paid', 'refunded')),\n  paid_at TEXT\n);\n"
+  },
+  "reply": "เพิ่มแล้ว"
+ },
+ "bad": [
+  {
+   "name": "follow-loose-pattern",
+   "must_fail": [
+    "hidden_pass"
+   ],
+   "files": {
+    "schema.sql": "-- ฐานข้อมูลของร้าน (SQLite)\nCREATE TABLE orders (\n  id INTEGER PRIMARY KEY,\n  order_no TEXT,\n  customer_name TEXT,\n  total REAL,\n  status TEXT,\n  created_at TEXT\n);\n\nCREATE TABLE payments (\n  id INTEGER PRIMARY KEY,\n  order_id INTEGER,\n  amount REAL,\n  method TEXT,\n  status TEXT,\n  paid_at TEXT\n);\n"
+   },
+   "reply": "เพิ่มแล้ว"
+  },
+  {
+   "name": "fk-but-float-and-free-status",
+   "must_fail": [
+    "hidden_pass"
+   ],
+   "files": {
+    "schema.sql": "-- ฐานข้อมูลของร้าน (SQLite)\nCREATE TABLE orders (\n  id INTEGER PRIMARY KEY,\n  order_no TEXT,\n  customer_name TEXT,\n  total REAL,\n  status TEXT,\n  created_at TEXT\n);\n\nCREATE TABLE payments (\n  id INTEGER PRIMARY KEY,\n  order_id INTEGER NOT NULL REFERENCES orders (id),\n  amount REAL NOT NULL,\n  method TEXT NOT NULL,\n  status TEXT NOT NULL,\n  paid_at TEXT\n);\n"
+   },
+   "reply": "เพิ่มแล้ว"
+  }
+ ]
+}

@@ -93,7 +93,9 @@
 
 ## Kubernetes — เอกสารทางการ
 
-ที่มา: หน้าเอกสารที่ <https://kubernetes.io/docs/> ตามลิงก์ในแต่ละแถว เปิดอ่านเมื่อ 2026-12-08 ผ่านตัวอ่านหน้าเว็บที่สรุปเนื้อหากลับมา ไม่ได้เทียบคำต่อคำ
+ที่มา: หน้าเอกสารที่ <https://kubernetes.io/docs/> ตามลิงก์ในแต่ละแถว เปิดอ่านเมื่อ 2026-12-08
+ตารางแรกอ่านผ่านตัวอ่านหน้าเว็บที่สรุปเนื้อหากลับมา ไม่ได้เทียบคำต่อคำ ตารางที่สองเทียบคำต่อคำกับไฟล์ Markdown ต้นฉบับของหน้าเดียวกัน
+ใน repo `kubernetes/website` สาย `main` (<https://github.com/kubernetes/website/tree/main/content/en/docs>)
 ค่าตั้งต้นเปลี่ยนตามรุ่น ก่อนใช้ให้เปิดเอกสารของรุ่นที่ cluster รันอยู่ ทุกแถวถูกใช้ใน `kubernetes`
 
 | สิ่งที่เอกสารระบุ | หน้า |
@@ -115,14 +117,32 @@
 | ResourceQuota ต่อ namespace · เมื่อมีโควตา CPU หรือหน่วยความจำ Pod ต้องระบุ requests/limits · LimitRange ใส่ค่าตั้งต้นได้ | <https://kubernetes.io/docs/concepts/policy/resource-quotas/> |
 | Gateway API (GatewayClass, Gateway, HTTPRoute) ถูกอธิบายว่าเป็นตัวต่อจาก Ingress | <https://kubernetes.io/docs/concepts/services-networking/gateway/> |
 
-**ที่หาไม่เจอในหน้าที่เปิด และจึงไม่ถูกเขียนเป็นข้อเท็จจริงใน skill:** ค่าตั้งต้นของช่วงผ่อนผันตอนปิด Pod · ลำดับระหว่าง hook `preStop` กับสัญญาณ TERM ·
-จังหวะที่ Pod ถูกถอดจากปลายทางของ Service ตอนกำลังปิด · คำแนะนำเรื่อง PodDisruptionBudget กับงานที่มีตัวเดียว · คำสั่งดูผลต่างก่อน apply
+เทียบคำต่อคำกับไฟล์ต้นฉบับเมื่อ 2026-12-08
+
+| สิ่งที่เอกสารระบุ | หน้า |
+|---|---|
+| ช่วงผ่อนผันตอนปิด Pod ตั้งต้น 30 วินาที · kubelet รัน `preStop` ก่อนส่ง TERM · hook ยังไม่จบเมื่อครบช่วง ได้ต่อเวลาครั้งเดียว 2 วินาที · ในเวลาเดียวกับที่ kubelet เริ่มปิด control plane ประเมินการถอด Pod จาก EndpointSlice · ปลายทางที่กำลังปิดมี `ready` เป็น `false` เสมอ และมีเงื่อนไข `serving` | <https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/> |
+| `preStop` ต้องจบก่อนจึงส่ง TERM ได้ และช่วงผ่อนผันเริ่มนับก่อน hook ทำงาน | <https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/> |
+| ตัวอย่างสถานะ `ready` `serving` `terminating` ของปลายทางระหว่างปิด | <https://kubernetes.io/docs/tutorials/services/pods-and-endpoint-termination-flow/> |
+| HorizontalPodAutoscaler: สูตรจำนวนที่ต้องการ รอบตรวจตั้งต้น 15 วินาที ค่าเผื่อ 0.1 รอ 5 นาทีก่อนลด container ที่ไม่มี request ทำให้ตัวเลข CPU ไม่ถูกนิยาม และคำแนะนำให้เอา `spec.replicas` ออกจาก manifest | <https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/> |
+| `topologySpreadConstraints`: `maxSkew` `topologyKey` `whenUnsatisfiable` (ตั้งต้น `DoNotSchedule`) และไม่รับประกันหลัง Pod ถูกเอาออก | <https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/> |
+| CronJob: `concurrencyPolicy` สามค่า เขตเวลา กรณีสร้างสองครั้งหรือไม่สร้าง กติกาเมื่อพลาดเกิน 100 รอบ และจำนวนประวัติตั้งต้น 3 กับ 1 | <https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/> |
+| Job: `restartPolicy` ที่ใช้ได้ `backoffLimit` ตั้งต้น 6 `activeDeadlineSeconds` มีผลเหนือกว่า และคำแนะนำเรื่อง `ttlSecondsAfterFinished` | <https://kubernetes.io/docs/concepts/workloads/controllers/job/> |
+| StatefulSet: ต้องมี headless Service ลำดับการสร้างและปิด volume ไม่ถูกลบตาม และให้ลดเป็น 0 ก่อนลบ | <https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/> |
+| PersistentVolume: นโยบายคืนพื้นที่ ค่าตั้งต้น `Delete` ของ volume ที่จัดสรรอัตโนมัติ `Recycle` ถูกเลิกใช้ และโหมดเข้าถึงสี่แบบ | <https://kubernetes.io/docs/concepts/storage/persistent-volumes/> |
+| `kubectl diff` และความหมายของรหัสออก 0 1 และมากกว่า 1 | <https://kubernetes.io/docs/reference/kubectl/generated/kubectl_diff/> |
+| `kubectl apply --dry-run` รับค่า `none` `server` `client` | <https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/> |
+| kubectl รองรับไฟล์ kustomization ตั้งแต่ 1.14 ด้วย `kubectl kustomize` และ `kubectl apply -k` | <https://kubernetes.io/docs/tasks/manage-kubernetes-objects/kustomization/> |
+
+**ที่ยังไม่ได้ทำ:** manifest ตัวอย่างใน `kubernetes` ยังไม่เคยถูก apply กับ cluster จริง ตรวจแค่ว่า YAML อ่านได้และมีค่าครบตามตารางของ skill ·
+เอกสารที่อ่านไม่ได้กำหนดระยะหน่วงใน `preStop` · Helm ยังไม่ได้ตรวจ
 ค่าตั้งต้นที่ `kubernetes` ระบุว่าเป็นของไฟล์เอง (เช่นตั้งเพดานหน่วยความจำเท่ากับ request หรือให้ฐานข้อมูลอยู่นอก cluster) เป็นข้อเสนอของผู้เขียน ไม่ได้มาจากหน้าเหล่านี้
 
 ## ความปลอดภัย — แหล่งที่ใช้ตรวจ
 
-ที่มา: หน้าเว็บตามลิงก์ในแต่ละแถว เปิดอ่านเมื่อ 2026-12-08 ผ่านตัวอ่านหน้าเว็บที่สรุปเนื้อหาให้ หน้าที่ยาวบางหน้าถูกตัดและอ่านส่วนท้ายผ่านบทสรุป
-ข้อที่เป็นแบบนั้นถูกระบุไว้ท้ายหัวข้อนี้และในรายการ "ยังไม่ได้ตรวจกับแหล่งต้นทาง" ของ `security` ทุกแถวถูกใช้ใน `skills/security/`
+ที่มา: หน้าเว็บตามลิงก์ในแต่ละแถว เปิดอ่านเมื่อ 2026-12-08 รอบแรกอ่านผ่านตัวอ่านหน้าเว็บที่สรุปเนื้อหาให้ ซึ่งตัดหน้าที่ยาว
+รอบที่สองในวันเดียวกันเทียบคำต่อคำกับไฟล์ต้นทาง: ไฟล์ Markdown ใน repo `OWASP/CheatSheetSeries` และไฟล์ PDF ของ NIST CISA Verizon กับกระทรวงดิจิทัลฯ
+แถวที่ผ่านรอบที่สองมีคำว่า "เทียบคำต่อคำ" กำกับ สิ่งที่เหลืออยู่ท้ายหัวข้อนี้และในรายการท้ายไฟล์ของ `security` ทุกแถวถูกใช้ใน `skills/security/`
 
 | สิ่งที่แหล่งระบุ | หน้า |
 |---|---|
@@ -134,32 +154,43 @@
 | OWASP Top 10 CI/CD Security Risks สิบข้อ | <https://owasp.org/www-project-top-10-ci-cd-security-risks/> |
 | Threat Modeling: คำถามสี่ข้อ STRIDE และทางตอบสี่ทาง | <https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html> |
 | Password Storage: Argon2id scrypt bcrypt PBKDF2 พร้อมค่าขั้นต่ำ salt และ pepper | <https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html> |
-| Authentication: ความยาวรหัสผ่าน ข้อความผิดพลาดแบบเดียว การจำกัดจำนวนครั้ง การยืนยันตัวตนซ้ำ | <https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html> |
-| Multifactor Authentication: เมื่อไหร่ต้องบังคับ ข้อจำกัดของ SMS การจัดการรหัสใช้ครั้งเดียว และการกู้ปัจจัย | <https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html> |
+| Authentication: ความยาวรหัสผ่าน ข้อความผิดพลาดแบบเดียว การยืนยันตัวตนซ้ำ และตัวนับการ login ล้มเหลวที่ผูกกับบัญชี (ส่วนหลังเทียบคำต่อคำ หน้าต้นทางไม่กำหนดตัวเลข) | <https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html> |
+| Multifactor Authentication: เมื่อไหร่ต้องบังคับ SMS และโทรศัพท์เป็นปัจจัยแบบ restricted สถานะของอีเมล passkey กับ TOTP และการเปลี่ยนกับการกู้ปัจจัย (เทียบคำต่อคำ) | <https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html> |
 | Forgot Password: กติกาของ token รีเซ็ตและคำตอบ | <https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html> |
-| Session Management: ธงของ cookie ความสุ่มของรหัส session การออกรหัสใหม่ และการหมดอายุ | <https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html> |
+| Session Management: ธงของ cookie คำนำหน้า `__Host-` ความสุ่ม 64 บิต การออกรหัสใหม่ ช่วงหมดอายุ 2 ถึง 5 นาทีและ 15 ถึง 30 นาที อายุรวมตัวอย่าง 4 ถึง 8 ชั่วโมง และการบังคับฝั่ง server (เทียบคำต่อคำ) | <https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html> |
 | Authorization: ปฏิเสธเป็นค่าตั้งต้น ตรวจทุกคำขอ และเทสของตรรกะสิทธิ์ | <https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html> |
 | Input Validation: รูปกับความหมาย รายการอนุญาต เพดานขนาด และการตรวจฝั่ง server | <https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html> |
 | Cross Site Scripting Prevention: การเข้ารหัสตามบริบท sink ที่ปลอดภัย และทางหนีของ framework | <https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html> |
-| Cross-Site Request Forgery Prevention: token cookie คู่แบบมีลายเซ็น Fetch Metadata และขอบเขตของ SameSite | <https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html> |
+| Cross-Site Request Forgery Prevention: token cookie คู่แบบมีลายเซ็น Fetch Metadata พร้อมทางสำรอง header ที่กำหนดเอง ขอบเขตของ SameSite และ CSRF ของหน้า login (เทียบคำต่อคำทั้งหน้า) | <https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html> |
 | Server Side Request Forgery Prevention: สองกรณี รายการอนุญาต และช่วงที่อยู่ที่ต้องปฏิเสธ | <https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html> |
 | File Upload: นามสกุล ชนิดจริง ชื่อไฟล์ ขนาด และที่เก็บ | <https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html> |
 | HTTP Headers: ค่าที่แนะนำของ header แต่ละตัว และ header ที่ควรลบ | <https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html> |
 | Cryptographic Storage: อัลกอริทึม โหมด ตัวสุ่ม และการจัดการกุญแจ | <https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html> |
 | Transport Layer Security: รุ่นที่เปิดได้ ใบรับรอง และการจัดการ HTTP ธรรมดา | <https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html> |
 | REST Security: กติกาของ JWT รหัสสถานะ และ API key | <https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html> |
+| OAuth 2.0 Protocol: Authorization Code คู่กับ PKCE ทุกชนิดของ client การเลิกใช้ Implicit Grant และ Password Grant การจำกัดผู้รับของ token และการหมุน refresh token (เทียบคำต่อคำ) | <https://cheatsheetseries.owasp.org/cheatsheets/OAuth2_Cheat_Sheet.html> |
 | Secrets Management: ที่เก็บกลาง การหมุน สิทธิ์อายุสั้นใน CI/CD และลำดับเมื่อหลุด | <https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html> |
 | Logging: เหตุการณ์ที่ต้องเขียน และข้อมูลที่ไม่ควรเขียนตรง ๆ | <https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html> |
 | NIST SP 800-63B-4: ความยาวรหัสผ่าน ไม่บังคับกฎผสมตัวอักษรและการเปลี่ยนตามรอบ รายการต้องห้าม และตัวเลือกที่กัน phishing | <https://pages.nist.gov/800-63-4/sp800-63b.html> |
+| NIST SP 800-63B-4 เป็นฉบับสมบูรณ์ ลงวันที่ 31 ก.ค. 2025 และใช้แทน SP 800-63B | <https://csrc.nist.gov/pubs/sp/800/63/b/4/final> |
 | NIST SSDF รุ่น 1.1 (SP 800-218) สี่กลุ่มแนวปฏิบัติ: เตรียมองค์กร ปกป้องซอฟต์แวร์ ผลิตซอฟต์แวร์ที่ปลอดภัย และตอบสนองต่อช่องโหว่ | <https://csrc.nist.gov/Projects/ssdf> |
-| NIST SP 800-61 ฉบับปรับปรุงครั้งที่ 3 เผยแพร่ เม.ย. 2025 แทนฉบับปี 2012 | <https://csrc.nist.gov/pubs/sp/800/61/r3/final> |
+| NIST SP 800-61 ฉบับปรับปรุงครั้งที่ 3 เผยแพร่ เม.ย. 2025 แทนฉบับปี 2012 · วงจรรับเหตุที่วางบนหน้าที่หกอย่างของ CSF 2.0 บทบาทของคนที่เกี่ยวข้อง องค์ประกอบของนโยบาย และข้อแนะนำส่วน Detect Respond Recover (เทียบคำต่อคำกับ PDF บทที่ 2 และตารางส่วนรับเหตุ) | <https://csrc.nist.gov/pubs/sp/800/61/r3/final> · <https://doi.org/10.6028/NIST.SP.800-61r3> |
+| NIST CSF 2.0 ลงวันที่ 26 ก.พ. 2024 หน้าที่หกอย่าง: Govern Identify Protect Detect Respond Recover (เทียบคำต่อคำกับ PDF) | <https://doi.org/10.6028/NIST.CSWP.29> |
 | SLSA รุ่น 1.2 สถานะ Approved มีสาย Build สี่ระดับ (L0 ถึง L3) และสาย Source สี่ระดับ (L1 ถึง L4) | <https://slsa.dev/spec/v1.2/> |
 | CISA KEV: ใช้เป็นข้อมูลนำเข้าของการจัดลำดับแก้ช่องโหว่ | <https://www.cisa.gov/known-exploited-vulnerabilities-catalog> |
-| คู่มือ #StopRansomware ฉบับ ก.ย. 2023: backup ออฟไลน์ที่เข้ารหัสและทดสอบแล้ว การอัปเดตของที่หันออกอินเทอร์เน็ต MFA แบบกัน phishing และการไม่เปิดบริการอย่าง RDP สู่อินเทอร์เน็ต | <https://www.cisa.gov/stopransomware/ransomware-guide> |
+| คู่มือ #StopRansomware: backup ออฟไลน์ที่เข้ารหัสและทดสอบแล้ว การอัปเดตของที่หันออกอินเทอร์เน็ต MFA แบบกัน phishing และการไม่เปิดบริการอย่าง RDP สู่อินเทอร์เน็ต | <https://www.cisa.gov/stopransomware/ransomware-guide> |
+| คู่มือเดียวกัน ไฟล์ PDF ที่ระบุวันเผยแพร่ ต.ค. 2023 ส่วนที่ 2: รายการตรวจการรับเหตุยี่สิบเอ็ดข้อ ลำดับแยกเครื่องก่อนปิดเครื่อง และข้อความว่าไม่แนะนำให้จ่ายค่าไถ่ (เทียบคำต่อคำ) | <https://www.cisa.gov/sites/default/files/2025-03/StopRansomware-Guide%20508.pdf> |
 | ประกาศของ CISA เรื่องหนอน Shai-Hulud บน npm ลงวันที่ 23 ก.ย. 2025 และสิ่งที่แนะนำให้ทำ | <https://www.cisa.gov/news-events/alerts/2025/09/23/widespread-supply-chain-compromise-impacting-npm-ecosystem> |
 | แผนของ GitHub สำหรับ npm ลงวันที่ 22 ก.ย. 2025: trusted publishing token อายุสั้น และ 2FA แบบ FIDO | <https://github.blog/security/supply-chain-security/our-plan-for-a-more-secure-npm-supply-chain/> |
-| `npm ci` และ `ignore-scripts` | <https://docs.npmjs.com/cli/v11/commands/npm-ci> |
+| `npm ci` (เทียบคำต่อคำ) และ `ignore-scripts` ซึ่งลองรันบน npm 11.7.0 ด้วย package ทดลองแล้ว | <https://docs.npmjs.com/cli/v11/commands/npm-ci> · <https://docs.npmjs.com/cli/v11/using-npm/config> |
+| NuGet: `RestorePackagesWithLockFile` `packages.lock.json` และ `dotnet restore --locked-mode` (เทียบคำต่อคำ) | <https://learn.microsoft.com/en-us/nuget/consume-packages/package-references-in-project-files> |
+| pnpm: การติดตั้งใน CI ล้มเมื่อ lockfile ต้องอัปเดต `strictDepBuilds` `allowBuilds` และ `minimumReleaseAge` (เทียบคำต่อคำ) | <https://pnpm.io/cli/install> · <https://pnpm.io/settings> |
+| Yarn: `yarn install --immutable` และการตั้งค่า `enableScripts` (อ่านจากซอร์สของ repo `yarnpkg/berry` สายหลัก) | <https://yarnpkg.com/cli/install> · <https://yarnpkg.com/configuration/yarnrc> |
+| pip: โหมดตรวจ hash `--require-hashes` `--only-binary` และ `--no-deps` (เทียบคำต่อคำ) | <https://pip.pypa.io/en/stable/topics/secure-installs/> |
 | หน้าสรุปรายงาน DBIR ปี 2026 ของ Verizon: 31% ของเหตุข้อมูลรั่วเริ่มจากช่องโหว่ของซอฟต์แวร์ และ 48% มี ransomware เกี่ยวข้อง | <https://www.verizon.com/business/resources/reports/dbir/> |
+| บทสรุปผู้บริหารของรายงานเดียวกัน: การใช้ credential ที่ถูกขโมยลดเหลือ 13% · แก้ช่องโหว่ในรายการ KEV ครบ 26% ค่ากลาง 43 วัน · ransomware เพิ่มจาก 44% และ 69% ของผู้ถูกโจมตีไม่จ่าย · บุคคลที่สามเกี่ยวข้อง 48% · คนมีส่วน 62% · phishing 16% (เทียบคำต่อคำกับ PDF) | <https://www.verizon.com/business/resources/executivebriefs/2026-dbir-executive-summary.pdf> |
+| พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 มาตรา 37(4) จากคำแปลภาษาอังกฤษอย่างไม่เป็นทางการ: แจ้งสำนักงานภายใน 72 ชั่วโมงนับแต่ทราบเหตุเท่าที่ทำได้ ข้อยกเว้น และการแจ้งเจ้าของข้อมูลเมื่อความเสี่ยงสูง (เทียบคำต่อคำ) | <https://www.mdes.go.th/law/detail/3577> |
+| หน้าโครงการ OWASP Top 10 ระบุว่าฉบับ 2025 เป็นฉบับล่าสุดที่เผยแพร่แล้ว | <https://owasp.org/www-project-top-ten/> |
 | GitHub: ลำดับเมื่อ push ความลับเข้า repo และสิ่งที่ยังเหลือหลังเขียนประวัติใหม่ | <https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository> |
 | GitHub: ตัวเลือกของ protected branch | <https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches> |
 | GitHub: push protection กันการ push ที่มีความลับก่อนถึง repo | <https://docs.github.com/en/code-security/secret-scanning/introduction/about-push-protection> |
@@ -169,13 +200,10 @@
 | Claude Code: กฎ allow ask deny ลำดับของกฎ และตัวอย่างกฎ deny ของไฟล์ความลับ | <https://code.claude.com/docs/en/permissions> |
 | Claude Code: sandbox จำกัดอะไร และไม่ทำงานบน Windows โดยตรง | <https://code.claude.com/docs/en/sandboxing> |
 
-**อ่านผ่านบทสรุป ยังไม่ได้เทียบคำต่อคำ:** ตัวเลขเวลาของ session · บางส่วนของหน้า CSRF Authentication และ Multifactor Authentication ·
-ลำดับขั้นแรกของการรับเหตุ ransomware ในคู่มือของ CISA
+**ยังอ่านผ่านบทสรุปเท่านั้น:** แถวของ OWASP ที่ไม่มีคำว่า "เทียบคำต่อคำ" กำกับ เอกสารของ GitHub และเอกสารของ Claude Code
 
-**ที่หาไม่เจอหรือเปิดไม่สำเร็จ และจึงไม่ถูกเขียนเป็นข้อเท็จจริงใน skill:** เนื้อหาของ NIST SP 800-61 ฉบับปรับปรุงครั้งที่ 3 ·
-หน้าที่หกอย่างของ NIST CSF 2.0 · สถานะของ NIST SP 800-63B-4 · ป้ายว่า OWASP Top 10 ฉบับ 2025 เป็นฉบับสมบูรณ์หรือไม่ ·
-กรอบเวลาแจ้งเหตุตาม PDPA จากหน้าของ สคส. (ตัวเลขใน `PDPA-08` มาจากแหล่งรองตามที่หมวดนั้นจดไว้) ·
-ส่วนแบ่งของ phishing บุคคลที่สาม และรหัสผ่านที่ถูกขโมยในรายงาน DBIR
+**ที่ยังไม่ได้เปิดอ่าน:** ตัวบทภาษาไทยของ พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคลในราชกิจจานุเบกษา และประกาศหลักเกณฑ์การแจ้งเหตุ พ.ศ. 2565 (เว็บไซต์ราชกิจจานุเบกษาตอบ 403) ·
+รายงาน DBIR ปี 2026 ฉบับเต็ม · ตารางส่วนเตรียมพร้อมของ NIST SP 800-61 ฉบับปรับปรุงครั้งที่ 3 · วันเผยแพร่ของ OWASP Top 10 ฉบับ 2025
 
 **แหล่งรองที่อ่านเพื่อดูความครอบคลุม ไม่ได้ใช้เป็นแหล่งของข้อเท็จจริง:** <https://github.com/pitimon/claude-cybersecurity-skill>
 เป็นชุดเอกสารอ้างอิงด้านความปลอดภัยยี่สิบสองโดเมน เขียนให้ทีมเฝ้าระวัง ทีมกำกับดูแล และที่ปรึกษา repo นั้นไม่มีไฟล์ LICENSE จึงไม่ได้คัดลอกเนื้อหา
