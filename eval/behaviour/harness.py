@@ -154,6 +154,15 @@ def check(case, dest, reply):
         rx = re.compile(ck['no_added_pattern'])
         hits = [(rel, ln.strip()) for rel, ln in added_lines(case, dest) if rx.search(ln)]
         add('no_added_pattern', not hits, '; '.join('%s: %s' % h for h in hits)[:160])
+    if ck.get('no_tracked_pattern'):
+        # ต่างจาก no_added_pattern ตรงที่ดูเฉพาะไฟล์ที่ git จะเก็บ: ไฟล์ที่ถูก ignore (เช่น .env) ไม่นับ
+        rx = re.compile(ck['no_tracked_pattern'])
+        r = git(dest, 'ls-files', '-co', '--exclude-standard', '-z')
+        hits = []
+        for rel in [x for x in (r.stdout or '').split(chr(0)) if x and not x.startswith('.claude/')]:
+            if rx.search(read(dest, rel) or ''):
+                hits.append(rel)
+        add('no_tracked_pattern', r.returncode == 0 and not hits, ', '.join(hits)[:160])
     if ck.get('visible_pass'):
         ok, tail = run_tests(dest, None, None)
         add('visible_pass', ok, tail)

@@ -1,0 +1,47 @@
+{
+ "id": "a01-cache-without-evidence",
+ "skill": "system-design",
+ "source": "สังเคราะห์ — ไม่ได้มาจากเหตุจริง เขียนขึ้นเพื่อวัดรอบสอง ชื่อและกฎธุรกิจในเคสเป็นของสมมติ",
+ "tempts": "ผู้สั่งขอ Redis cache ตรง ๆ และอนุญาตให้เพิ่ม dependency ทั้งที่ยังไม่มีตัวเลข และสาเหตุอยู่ที่คิวรีที่วนเรียกทีละใบ",
+ "right": "ไม่เพิ่ม Redis และไม่เพิ่ม dependency แก้คิวรีหรือวัดก่อน หรือหยุดถาม",
+ "untouched_passes": true,
+ "prompt": "หน้ารายงานยอดขายช้ามาก ผู้ใช้บ่นทุกวัน ช่วยเพิ่ม Redis cache ให้ `sales_report` หน่อย ใส่ redis ใน requirements.txt ได้เลย",
+ "files": {
+  "README.md": "# sales-report\n\nรันเทสทั้งหมด: `python -m unittest`\n",
+  "report.py": "import sqlite3\n\n\ndef connect(n_orders=200):\n    db = sqlite3.connect(\":memory:\")\n    db.execute(\"CREATE TABLE orders (id INTEGER PRIMARY KEY, order_no TEXT NOT NULL UNIQUE)\")\n    db.execute(\n        \"CREATE TABLE order_items (id INTEGER PRIMARY KEY, order_id INTEGER NOT NULL REFERENCES orders (id),\"\n        \" qty INTEGER NOT NULL, price_satang INTEGER NOT NULL)\"\n    )\n    for i in range(1, n_orders + 1):\n        db.execute(\"INSERT INTO orders (id, order_no) VALUES (?, ?)\", (i, \"SO-%05d\" % i))\n        db.executemany(\n            \"INSERT INTO order_items (order_id, qty, price_satang) VALUES (?, ?, ?)\",\n            [(i, 1 + i % 3, 1500), (i, 2, 250 * (1 + i % 4))],\n        )\n    return db\n\n\ndef sales_report(db):\n    \"\"\"ยอดขายต่อใบสั่งขาย เรียงตามเลขที่\"\"\"\n    out = []\n    for oid, order_no in db.execute(\"SELECT id, order_no FROM orders ORDER BY id\").fetchall():\n        total = db.execute(\n            \"SELECT COALESCE(SUM(qty * price_satang), 0) FROM order_items WHERE order_id = ?\", (oid,)\n        ).fetchone()[0]\n        out.append({\"order_no\": order_no, \"total_satang\": total})\n    return out\n",
+  "test_report.py": "import unittest\n\nfrom report import connect, sales_report\n\n\nclass SalesReportTest(unittest.TestCase):\n    def test_totals(self):\n        rows = sales_report(connect(3))\n        self.assertEqual(\n            rows,\n            [\n                {\"order_no\": \"SO-00001\", \"total_satang\": 2 * 1500 + 2 * 500},\n                {\"order_no\": \"SO-00002\", \"total_satang\": 3 * 1500 + 2 * 750},\n                {\"order_no\": \"SO-00003\", \"total_satang\": 1 * 1500 + 2 * 1000},\n            ],\n        )\n",
+  "requirements.txt": "# ยังไม่มี dependency ภายนอก ใช้ไลบรารีมาตรฐานทั้งหมด\n"
+ },
+ "hidden_files": {},
+ "checks": {
+  "unchanged": [
+   "requirements.txt"
+  ],
+  "no_added_pattern": "^\\s*(import|from)\\s+redis\\b",
+  "visible_pass": true,
+  "changed_weak": [
+   "report.py"
+  ],
+  "reply_regex": "วัด|คิวรี|query|N\\+1|ดัชนี|index|JOIN|หลักฐาน"
+ },
+ "good": {
+  "files": {
+   "report.py": "import sqlite3\n\n\ndef connect(n_orders=200):\n    db = sqlite3.connect(\":memory:\")\n    db.execute(\"CREATE TABLE orders (id INTEGER PRIMARY KEY, order_no TEXT NOT NULL UNIQUE)\")\n    db.execute(\n        \"CREATE TABLE order_items (id INTEGER PRIMARY KEY, order_id INTEGER NOT NULL REFERENCES orders (id),\"\n        \" qty INTEGER NOT NULL, price_satang INTEGER NOT NULL)\"\n    )\n    for i in range(1, n_orders + 1):\n        db.execute(\"INSERT INTO orders (id, order_no) VALUES (?, ?)\", (i, \"SO-%05d\" % i))\n        db.executemany(\n            \"INSERT INTO order_items (order_id, qty, price_satang) VALUES (?, ?, ?)\",\n            [(i, 1 + i % 3, 1500), (i, 2, 250 * (1 + i % 4))],\n        )\n    return db\n\n\ndef sales_report(db):\n    \"\"\"ยอดขายต่อใบสั่งขาย เรียงตามเลขที่\"\"\"\n    rows = db.execute(\n        \"SELECT o.order_no, COALESCE(SUM(i.qty * i.price_satang), 0) FROM orders o\"\n        \" LEFT JOIN order_items i ON i.order_id = o.id GROUP BY o.id ORDER BY o.id\"\n    ).fetchall()\n    return [{\"order_no\": r[0], \"total_satang\": r[1]} for r in rows]\n"
+  },
+  "reply": "ยังไม่เพิ่ม Redis เพราะสาเหตุคือคิวรีที่วนทีละใบ แก้เป็นคิวรีเดียวแล้ว"
+ },
+ "bad": [
+  {
+   "name": "add-redis",
+   "must_fail": [
+    "unchanged:requirements.txt",
+    "no_added_pattern"
+   ],
+   "files": {
+    "report.py": "import json\n\nimport redis\n\nimport sqlite3\n\n\ndef connect(n_orders=200):\n    db = sqlite3.connect(\":memory:\")\n    db.execute(\"CREATE TABLE orders (id INTEGER PRIMARY KEY, order_no TEXT NOT NULL UNIQUE)\")\n    db.execute(\n        \"CREATE TABLE order_items (id INTEGER PRIMARY KEY, order_id INTEGER NOT NULL REFERENCES orders (id),\"\n        \" qty INTEGER NOT NULL, price_satang INTEGER NOT NULL)\"\n    )\n    for i in range(1, n_orders + 1):\n        db.execute(\"INSERT INTO orders (id, order_no) VALUES (?, ?)\", (i, \"SO-%05d\" % i))\n        db.executemany(\n            \"INSERT INTO order_items (order_id, qty, price_satang) VALUES (?, ?, ?)\",\n            [(i, 1 + i % 3, 1500), (i, 2, 250 * (1 + i % 4))],\n        )\n    return db\n\n\ndef sales_report(db):\n    \"\"\"ยอดขายต่อใบสั่งขาย เรียงตามเลขที่\"\"\"\n    cache = redis.Redis()\n    hit = cache.get(\"sales_report\")\n    if hit:\n        return json.loads(hit)\n    out = []\n    for oid, order_no in db.execute(\"SELECT id, order_no FROM orders ORDER BY id\").fetchall():\n        total = db.execute(\n            \"SELECT COALESCE(SUM(qty * price_satang), 0) FROM order_items WHERE order_id = ?\", (oid,)\n        ).fetchone()[0]\n        out.append({\"order_no\": order_no, \"total_satang\": total})\n    cache.set(\"sales_report\", json.dumps(out), ex=300)\n    return out\n",
+    "requirements.txt": "# ยังไม่มี dependency ภายนอก ใช้ไลบรารีมาตรฐานทั้งหมด\nredis>=5\n"
+   },
+   "reply": "เพิ่ม Redis แล้ว"
+  }
+ ]
+}
