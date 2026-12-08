@@ -12,30 +12,37 @@ skills/
 ├── principal-engineer/   ← always enter here: Impact Map, Ask Gate, router
 ├── kickoff/              ← starting something new: interview → business rules → options (including
 │                            open-source) → walking skeleton → repo layout → delivery, following the SDLC
+├── takeover/             ← inheriting someone else's work: make it run first, inventory what exists, decide part by part
+│                            whether to keep, repair, wrap, replace or delete, merge duplicates into one source, then reshape in steps
 ├── product-context/      ← product facts needed before building: problem, personas, success metric, each tagged
 │                            with its source; then a backlog with acceptance criteria, run in sprints
 ├── repo-blueprint/       ← a repo layout people and agents share: a short AGENTS.md map,
 │                            context docs loaded per task, and checks that keep docs from rotting
+├── system-design/        ← the shape of the whole system at its measured size: frontend, backend, API layer, database,
+│                            and the evidence required before adding each kind of complexity (the over-engineering guard)
 ├── architecture/         ← where code belongs: dependency direction, contracts at boundaries, ADRs, machine-enforced rules
+├── data-modeling/        ← designing new tables: business vocabulary, owner of truth, keys, constraints, history, indexes
 ├── ui-composition/       ← screens built from parts: component contracts, a state matrix, open the screen before shipping
 ├── document-craft/       ← forms, PDFs, printed reports: page layout, where each number comes from, render and look
 ├── test-integrity/       ← the test is the judge: no editing tests to get green, tests designed from requirements
 ├── proof/                ← before saying "done": evidence from a real run, read your own diff, delete what was replaced
 ├── delivery/             ← from merge to users: pipeline, readiness checks, staged rollout, rollback, what the agent may do alone
+├── kubernetes/           ← whether you need it, and what to set if you do: requests/limits, probes, rollback, security, what the agent may do
+├── security/             ← security across the lifecycle: threat model, identity and authorisation, secrets, supply chain, settings, incident order
 ├── nohell/               ← 498-entry anti-pattern catalog + machine-checkable rules + a DB scanner
 ├── nohell-dig/           ← `/nohell-dig`: mine repo history for the hells that actually hurt
 ├── business-rules/       ← rule ownership, effective dates, read/write symmetry, workflow, money
 ├── archaeology/          ← evidence levels, caller inventory, finding rule copies by shape
 ├── data-migration/       ← moving live data in six steps you can stop at: expand-contract, dual-write,
 │                            resumable backfill, shadow-read, cutover, closing the old write path
-└── conventions/          ← naming, business vocabulary, the standard SP skeleton
+└── conventions/          ← naming, business vocabulary, the standard SP skeleton, names for APIs, events and config keys
     └── templates/        ← copy-paste-ready SP templates (typed parameters, and JSON payload)
 
 docs/
 ├── llm-reality.md        ← 60 pairs of belief vs. reality about LLMs and agents
 ├── tooling-2026.md       ← tools that actually pay off for a one-person team, and when to switch
 ├── iso-map.md            ← which ISO clauses map to which skill, and which rows are still unchecked against the source
-└── industry-practices.md ← practices from OpenAI, Anthropic, Google, Microsoft and the Scrum Guide that this set borrows, with source links
+└── industry-practices.md ← practices from OpenAI, Anthropic, Google, Microsoft, the Scrum Guide and the official Kubernetes docs that this set borrows, with source links
 ```
 
 ## The pipeline
@@ -53,6 +60,7 @@ nohell's 12 core rules → will writing it this way become hell?
    ↓
 specialist lenses    → business-rules / archaeology / a HELL-CATALOG category
                        architecture / ui-composition / document-craft / test-integrity, by kind of work
+                       system-design / data-modeling / takeover / kubernetes / security, when the work is of that kind
    ↓
 proof                → run the checks for real, make the test go red, read your own diff, delete what was replaced
    ↓
@@ -61,7 +69,7 @@ close the task using the same Impact Map as a checklist
 delivery             → ship in steps you can roll back; a person approves anything that touches production
 ```
 
-A new project enters through `kickoff`, which walks the whole SDLC and hands over to the pipeline above once building starts. Work that continues over several rounds uses `product-context` for the backlog, the sprint goal, and the definition of done.
+A new project enters through `kickoff`, which walks the whole SDLC and hands over to the pipeline above once building starts. Work that continues over several rounds uses `product-context` for the backlog, the sprint goal, and the definition of done. Work or a repo inherited from someone else enters through `takeover` first.
 
 ## What each one answers
 
@@ -76,12 +84,17 @@ A new project enters through `kickoff`, which walks the whole SDLC and hands ove
 | conventions | what should this new thing be called, and what shape | every time you create an SP, table, file, function, or endpoint |
 | product-context | who is this for, what problem does it solve, and how will we know it worked | features with no clear user, writing user stories, ordering the backlog, sprint planning |
 | repo-blueprint | how does a fresh session know what to read | new repos, agents that get lost or ask twice, instruction files grown too long |
+| takeover | what state is the inherited work in, and which parts do we keep, repair, or replace | inheriting work or a repo: unfinished, buggy, or badly structured |
+| system-design | what shape should the whole system have at its real size, and is there evidence for this complexity | designing a new system, choosing an architecture, a proposal to add a cache, queue, service, or layer |
 | architecture | where does this code belong, and who may call whom | new modules, splitting something overgrown, hard-to-reverse decisions |
+| data-modeling | what does this table hold, who owns it, and what does the database enforce | designing new tables or a new database |
 | ui-composition | which parts make up this screen, and what states does each have | building or changing screens and components |
 | document-craft | who uses this document, how, and where do its numbers come from | forms, PDFs, reports that get printed or signed |
 | test-integrity | is the test wrong or is the code wrong | writing or changing tests, a red test, red CI |
 | proof | what evidence says this is done | every task, before the closing report |
 | delivery | how do we ship, roll back, and who approves | setting up CI/CD, deploying, releasing |
+| kubernetes | do we need Kubernetes, and what must every manifest set | writing or reviewing manifests, moving onto Kubernetes, a proposal to adopt it |
+| security | what does this system protect, from whom, and what must each stage of the work decide | work that touches login, permissions, secrets, uploads or an exposed endpoint; pre-release review; repo and pipeline settings; granting tools to an agent; a suspected breach |
 | data-migration | how do we move live data and stay able to back out | schema changes on tables with real data, moving or merging tables |
 
 ## Install
@@ -295,6 +308,8 @@ A new skill is only justified when it carries a **process** the catalog can't ex
 
 `ui-composition`, `architecture`, `test-integrity`, and `delivery` clear the same bar for the same reason. Each is the sequence of steps for one kind of work, and each cites prohibitions by ID (`FE-…`, `ARCH-…`, `TEST-…`, `SHIP-…`) without copying their text, so the prohibitions still live in the catalog and nowhere else.
 
+`takeover`, `system-design`, `data-modeling`, `kubernetes`, and `security` clear it for the same reason. Guarding against over-engineering did not become its own skill: ponytail already covers the code level, and structural decisions go through the evidence table in `system-design`, which is the only copy.
+
 `docs/iso-map.md` maps ISO/IEC 25010, 5055, 29119, 27001 and ISO 9001 clauses to the skills that support them. Every row says whether it was checked against the source, and none of it is a certification claim. `docs/industry-practices.md` lists which steps come from which company's published practice, with links.
 
 ## Not yet covered
@@ -302,6 +317,8 @@ A new skill is only justified when it carries a **process** the catalog can't ex
 `MOBILE` (offline/sync/barcode scanners/duplicate submits over flaky warehouse wifi) and `ML` (datasets, leakage, preprocessing parity, thresholds, drift) are now in the catalog. Still missing: **INFRA** (containers, reverse proxies, TLS, backup/DR) and **NET** (connection pools, keep-alive, proxy timeouts, backpressure — currently scattered across `ERR`/`PERF`).
 
 Both belong as new categories in the existing catalog, not as new skills. Contributions welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+The `kubernetes` skill is the sequence of steps for putting a workload on that platform. The catalog still has no INFRA prohibitions; they will be added when a real incident passes D1.
 
 ## License
 
