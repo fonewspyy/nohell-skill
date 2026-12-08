@@ -10,17 +10,32 @@ The problem isn't that agents can't write code. The problem is that agents **sta
 ```
 skills/
 ├── principal-engineer/   ← always enter here: Impact Map, Ask Gate, router
-├── kickoff/              ← starting something new: the agent drives, phase by phase
-├── nohell/               ← 496-entry anti-pattern catalog + machine-checkable rules + a DB scanner
+├── kickoff/              ← starting something new: interview → business rules → options (including
+│                            open-source) → walking skeleton → repo layout → delivery, following the SDLC
+├── product-context/      ← product facts needed before building: problem, personas, success metric, each tagged
+│                            with its source; then a backlog with acceptance criteria, run in sprints
+├── repo-blueprint/       ← a repo layout people and agents share: a short AGENTS.md map,
+│                            context docs loaded per task, and checks that keep docs from rotting
+├── architecture/         ← where code belongs: dependency direction, contracts at boundaries, ADRs, machine-enforced rules
+├── ui-composition/       ← screens built from parts: component contracts, a state matrix, open the screen before shipping
+├── document-craft/       ← forms, PDFs, printed reports: page layout, where each number comes from, render and look
+├── test-integrity/       ← the test is the judge: no editing tests to get green, tests designed from requirements
+├── proof/                ← before saying "done": evidence from a real run, read your own diff, delete what was replaced
+├── delivery/             ← from merge to users: pipeline, readiness checks, staged rollout, rollback, what the agent may do alone
+├── nohell/               ← 498-entry anti-pattern catalog + machine-checkable rules + a DB scanner
 ├── nohell-dig/           ← `/nohell-dig`: mine repo history for the hells that actually hurt
 ├── business-rules/       ← rule ownership, effective dates, read/write symmetry, workflow, money
 ├── archaeology/          ← evidence levels, caller inventory, finding rule copies by shape
+├── data-migration/       ← moving live data in six steps you can stop at: expand-contract, dual-write,
+│                            resumable backfill, shadow-read, cutover, closing the old write path
 └── conventions/          ← naming, business vocabulary, the standard SP skeleton
     └── templates/        ← copy-paste-ready SP templates (typed parameters, and JSON payload)
 
 docs/
 ├── llm-reality.md        ← 60 pairs of belief vs. reality about LLMs and agents
-└── tooling-2026.md       ← tools that actually pay off for a one-person team, and when to switch
+├── tooling-2026.md       ← tools that actually pay off for a one-person team, and when to switch
+├── iso-map.md            ← which ISO clauses map to which skill, and which rows are still unchecked against the source
+└── industry-practices.md ← practices from OpenAI, Anthropic, Google, Microsoft and the Scrum Guide that this set borrows, with source links
 ```
 
 ## The pipeline
@@ -37,9 +52,16 @@ ponytail (external)  → does this need to be written at all?
 nohell's 12 core rules → will writing it this way become hell?
    ↓
 specialist lenses    → business-rules / archaeology / a HELL-CATALOG category
+                       architecture / ui-composition / document-craft / test-integrity, by kind of work
+   ↓
+proof                → run the checks for real, make the test go red, read your own diff, delete what was replaced
    ↓
 close the task using the same Impact Map as a checklist
+   ↓
+delivery             → ship in steps you can roll back; a person approves anything that touches production
 ```
+
+A new project enters through `kickoff`, which walks the whole SDLC and hands over to the pipeline above once building starts. Work that continues over several rounds uses `product-context` for the backlog, the sprint goal, and the definition of done.
 
 ## What each one answers
 
@@ -52,6 +74,15 @@ close the task using the same Impact Map as a checklist
 | archaeology | how does the system *actually* behave right now | before touching old code, before consolidating, whenever unsure |
 | kickoff | how do we start, and what haven't I asked yet | new projects, or a large feature starting from nothing |
 | conventions | what should this new thing be called, and what shape | every time you create an SP, table, file, function, or endpoint |
+| product-context | who is this for, what problem does it solve, and how will we know it worked | features with no clear user, writing user stories, ordering the backlog, sprint planning |
+| repo-blueprint | how does a fresh session know what to read | new repos, agents that get lost or ask twice, instruction files grown too long |
+| architecture | where does this code belong, and who may call whom | new modules, splitting something overgrown, hard-to-reverse decisions |
+| ui-composition | which parts make up this screen, and what states does each have | building or changing screens and components |
+| document-craft | who uses this document, how, and where do its numbers come from | forms, PDFs, reports that get printed or signed |
+| test-integrity | is the test wrong or is the code wrong | writing or changing tests, a red test, red CI |
+| proof | what evidence says this is done | every task, before the closing report |
+| delivery | how do we ship, roll back, and who approves | setting up CI/CD, deploying, releasing |
+| data-migration | how do we move live data and stay able to back out | schema changes on tables with real data, moving or merging tables |
 
 ## Install
 
@@ -124,16 +155,16 @@ These belong in the **target repo**, not here:
 
 ## The catalog
 
-496 entries across 31 categories. Every entry is one row:
+498 entries across 31 categories. Every entry is one row:
 `ID | priority | the hell | what you'll see in the wild | the enforceable rule that replaces it`.
 
 `ARCH` `SQL` `DATA` `TXN` `API` `CODE` `CACHE` `ERR` `OBS` `SEC` `CFG` `SHIP` `TEST` `PERF` `INT` `JOB` `TIME` `FILE` `SSOT` `LEG` `TEAM` `AI` `FE` `TYPE` `AGG` `MEAS` `REG` `TOOL` `MOBILE` `ML` `PDPA`
 
 **P1** 164 — data silently written wrong, lost, or duplicated · a leak · money moving wrongly
-**P2** 173 — loud breakage (crash, error, hang) that recovers without touching historical data
-**P3** 159 — the cost of reading and maintaining
+**P2** 174 — loud breakage (crash, error, hang) that recovers without touching historical data
+**P3** 160 — the cost of reading and maintaining
 
-All 496 entries were re-rated against one written criterion (see [CONTRIBUTING.md](CONTRIBUTING.md)). **"Very severe" is not what makes something P1** — a full-day outage stays P2 if the data is correct once it recovers. P1 is for data that is already wrong and nobody was told.
+All 498 entries were re-rated against one written criterion (see [CONTRIBUTING.md](CONTRIBUTING.md)). **"Very severe" is not what makes something P1** — a full-day outage stays P2 if the data is correct once it recovers. P1 is for data that is already wrong and nobody was told.
 
 68 of the entries are machine-checkable and carry a detection command in `skills/nohell/hell-rules.yaml`;
 `skills/nohell/detect-sqlserver.sql` scans a live SQL Server and maps what it finds back to catalog IDs.
@@ -215,16 +246,16 @@ that has to match), so they need `rg -U`. Same silent failure if you omit it —
 validator check 13 enforces it. Note `[^\n]` alone does **not** need `-U` — it excludes newlines
 rather than matching them.
 
-**2. `gate.mode` defaults to `ratchet`, not `absolute`.** 164 of 496 entries are P1. Turning on absolute mode
+**2. `gate.mode` defaults to `ratchet`, not `absolute`.** 164 of 498 entries are P1. Turning on absolute mode
 against an existing codebase produces thousands of P1 hits on day one (measured: `NOLOCK` alone, 6,355 hits
 across 219 of 389 files). That is a backlog, not a gate, and it gets switched off. `ratchet` enforces
 **don't add more**, not **don't have any**.
 
-**0. Every entry declares the stack it applies to.** The `ใช้กับ` column: 367 entries (74%) are
+**0. Every entry declares the stack it applies to.** The `ใช้กับ` column: 369 entries (74%) are
 stack-independent, the rest are tagged `RDBMS` (51), `เว็บ` / web (17), `SQL Server` (15),
 `mobile` (13), `ML` (13), `PII` (10), `มี SP` / stored-procedure shops (7), `TS/JS` (2), `.NET` (1). Added after testing against a MySQL codebase where 17 of the 31
 `SQL` entries did not apply at all and nothing in the file said so. Filter before you read — a Python +
-PostgreSQL shop with no mobile app and no models reads 418 of 496 and skips the other 78.
+PostgreSQL shop with no mobile app and no models reads 420 of 498 and skips the other 78.
 
 **3. The automated layer is triage, not a gate.** Measured on a real codebase (MySQL + TS, 1,413 files):
 P1 rules pointed at 473 of 1,413 files (33%), which contained 16 of the 18 files with real bugs —
@@ -248,7 +279,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 |---|---|---|
 | ponytail | reduces what the agent *builds* | none — ponytail governs volume, nohell governs shape |
 | caveman | reduces what the agent *says* | none at all, different half of the problem |
-| impeccable | UI work | pairs with the `FE` category in the catalog |
+| impeccable | UI work | none: impeccable covers look and taste, `ui-composition` covers the structure of parts and states, the `FE` category holds the prohibitions |
+| interview-me | one-question-at-a-time interview until intent is clear | none: `kickoff` phase 0 calls it when installed, and otherwise interviews by the same rules |
 
 ## Why there are no separate frontend/ backend/ database/ security/ folders
 
@@ -257,6 +289,10 @@ Because that would be **`SSOT-01` committed against ourselves**: creating C (a n
 The catalog is already split by domain across 31 categories. What was missing was *knowing which category this task needs* — and that's the router in `principal-engineer`, not another folder.
 
 A new skill is only justified when it carries a **process** the catalog can't express. `business-rules`, `archaeology`, `kickoff`, and `conventions` clear that bar. "frontend" doesn't — it's a list of things not to do, which is exactly what the catalog is for.
+
+`ui-composition`, `architecture`, `test-integrity`, and `delivery` clear the same bar for the same reason. Each is the sequence of steps for one kind of work, and each cites prohibitions by ID (`FE-…`, `ARCH-…`, `TEST-…`, `SHIP-…`) without copying their text, so the prohibitions still live in the catalog and nowhere else.
+
+`docs/iso-map.md` maps ISO/IEC 25010, 5055, 29119, 27001 and ISO 9001 clauses to the skills that support them. Every row says whether it was checked against the source, and none of it is a certification claim. `docs/industry-practices.md` lists which steps come from which company's published practice, with links.
 
 ## Not yet covered
 

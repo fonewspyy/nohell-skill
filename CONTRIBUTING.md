@@ -104,7 +104,9 @@ python scripts/nohell-check.py --base HEAD   # กินยาตัวเอง
 
 เกณฑ์เดียว: **มันเป็นกระบวนการ ไม่ใช่รายการสิ่งที่ห้ามทำ**
 
-`business-rules`, `archaeology`, `kickoff` และ `conventions` ผ่าน เพราะมันบอก *วิธีทำงาน* ส่วน "frontend" ไม่ผ่าน เพราะเป็นรายการข้อห้ามล้วน ซึ่ง `HELL-CATALOG` รับหน้าที่นั้นอยู่แล้ว — สร้างเพิ่มเมื่อไหร่ก็เกิด `SSOT-01` ทันที
+`business-rules`, `archaeology`, `kickoff`, `conventions`, `data-migration`, `repo-blueprint`, `architecture`, `ui-composition`, `document-craft`, `test-integrity`, `proof`, `delivery` และ `product-context` ผ่าน เพราะมันบอก *วิธีทำงาน* ส่วน "frontend" ไม่ผ่าน เพราะเป็นรายการข้อห้ามล้วน ซึ่ง `HELL-CATALOG` รับหน้าที่นั้นอยู่แล้ว — สร้างเพิ่มเมื่อไหร่ก็เกิด `SSOT-01` ทันที
+
+skill ที่ทำงานในพื้นที่เดียวกับหมวดของแคตตาล็อก (เช่น `ui-composition` กับหมวด `FE` หรือ `delivery` กับหมวด `SHIP`) ต้องอ้างข้อห้ามด้วยรหัส ห้ามคัดลอกเนื้อของข้อนั้นมาเขียนซ้ำ `validate-catalog.sh` ตรวจว่ารหัสที่อ้างมีอยู่จริง
 
 ## ของที่ยังขาดและยินดีรับ
 
@@ -112,7 +114,7 @@ python scripts/nohell-check.py --base HEAD   # กินยาตัวเอง
 |---|---|
 | หมวด `INFRA` | container, reverse proxy, TLS, backup/DR — คนละเรื่องกับ `TOOL` ที่พูดถึงค่าเริ่มต้นของเครื่องมือ |
 | หมวด `NET` | connection pool, keep-alive, proxy timeout, backpressure — ตอนนี้กระจายอยู่ใน `ERR`/`PERF` |
-| กฎใน `hell-rules.yaml` เพิ่ม | ตอนนี้ตรวจอัตโนมัติได้ 68 จาก 496 ข้อ — หมวดที่ยังไม่มีกฎเลยสักข้อมี 16 จาก 31 หมวด |
+| กฎใน `hell-rules.yaml` เพิ่ม | ตอนนี้ตรวจอัตโนมัติได้ 68 จาก 498 ข้อ — หมวดที่ยังไม่มีกฎเลยสักข้อมี 16 จาก 31 หมวด |
 | ตัวสแกนฐานข้อมูลอื่น | `detect-sqlserver.sql` มีแล้ว ยังไม่มีของ PostgreSQL / MySQL |
 | ขยาย `scripts/nohell-check.py` | ตัวรันมีแล้วและรองรับ `engine: pcre2` · `multiline: true` · `exclude:` · `allow_comment:` · `.nohellignore` · โหมด diff-only ที่เป็น `ratchet` ในตัว **ที่ยังไม่ทำคือ** `kind: cmd` 13 ข้อ (เรียกของนอก ต้องคิดเรื่อง arbitrary execution ก่อน) และ `kind: sql` 12 ข้อ (ต้องต่อฐานข้อมูล) ทั้ง 27 ข้อขึ้นในรายงานว่าไม่ได้ตรวจอยู่แล้ว |
 

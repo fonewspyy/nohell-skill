@@ -103,19 +103,27 @@ ASSUMED   เดา                                                   ← ห้
 | งานที่ได้รับ | ลำดับเลนส์ |
 |---|---|
 | เพิ่ม/แก้ฟีเจอร์ที่**เขียนข้อมูล** | Impact Map → business-rules → ponytail → nohell core → API → CODE → TXN → DATA → SSOT → OBS → TEST |
+| สร้างหรือแก้**หน้าจอ / component** | **ui-composition** (สำรวจของที่มี → ผังหน้า → สัญญาของชิ้น → ตารางสถานะ → เปิดดูจริง) → FE → ARCH-21 → business-rules (ถ้าหน้าจอคำนวณหรือตัดสินอะไร) |
 | แก้หน้าจอ/รายงานที่**อ่านอย่างเดียว** | ponytail → FE → PERF → TIME (ถ้ามีวันที่/เงิน) → ARCH-21 (ปุ่มต้องใช้กฎเดียวกับ command) |
-| แก้บั๊ก | archaeology → business-rules (บั๊กหรือกฎที่ตั้งใจ?) → nohell core → หมวดตามอาการ → TEST-14 (ทิ้งเทสกันซ้ำ) |
+| แก้บั๊ก | archaeology → business-rules (บั๊กหรือกฎที่ตั้งใจ?) → **test-integrity** (เทสที่แดงเพราะบั๊กนี้ต้องมีก่อนแก้) → nohell core → หมวดตามอาการ → TEST-14 (ทิ้งเทสกันซ้ำ) |
 | "SP ช้า" / งาน performance | archaeology → SQL → DATA → PERF → TEST → SSOT (ถ้าเจอของซ้ำระหว่างทาง) |
 | รีแฟกเตอร์ / รวมโค้ด | archaeology → SSOT (วง C) → LEG → TEST-08 characterization → ponytail |
+| เพิ่มโมดูลใหม่ · ไม่รู้ว่าโค้ดนี้ควรอยู่ที่ไหน · แยกของที่โตเกิน | **architecture** (ตามโครงเดิมก่อน → ทิศ dependency → สัญญาที่ขอบ → ADR) → ARCH → SSOT → ponytail |
+| เขียนหรือแก้เทส · เทสแดง · CI แดง | **test-integrity** (เทสผิดหรือโค้ดผิด ตัดสินจาก requirement) → TEST → business-rules (ค่าที่คาดหวังมาจากกฎข้อไหน) |
 | ต่อระบบภายนอก (SAP/API/webhook) | INT → API → ERR → TXN (idempotency) → OBS → SEC |
 | งาน batch / scheduler | JOB → TXN → TIME (cutoff) → OBS → ERR |
 | เปลี่ยน schema / migration | **data-migration** (แผนหกขั้น) → Impact Map (เน้น DATA + HISTORY) → DATA → SHIP-05..07 → SSOT-13 → TEST |
 | ย้ายข้อมูลข้ามตาราง/ฐาน · รวมสองตารางที่เก็บเรื่องเดียวกัน | **data-migration** → archaeology (ของเดิมทำงานยังไง) → SSOT วง C → business-rules (นิยามฟิลด์ที่จะย้าย) |
-| ทำรายงาน / export | FILE → TIME → PERF → SEC-14 (masking) → business-rules (ตัวเลขต้องมาจากแหล่งเดียวกับหน้าจอ) |
+| ทำฟอร์ม · PDF · เอกสารที่คนอ่าน พิมพ์ หรือเซ็น | **document-craft** (หาเอกสารจริงที่ใช้อยู่ → วางหน้า → ที่มาของตัวเลข → render แล้วเปิดดู) → FILE → TIME → business-rules |
+| ทำรายงาน / export | **document-craft** (ถ้าผลลัพธ์มีคนอ่านหรือพิมพ์) → FILE → TIME → PERF → SEC-14 (masking) → business-rules (ตัวเลขต้องมาจากแหล่งเดียวกับหน้าจอ) |
+| เริ่มโปรเจกต์หรือระบบใหม่ | **kickoff** (สัมภาษณ์ → กฎธุรกิจ → ทางเลือก → โครงเดินได้ → โครง repo → ส่งมอบ) |
+| ฟีเจอร์ที่ยังไม่รู้ว่าทำให้ใคร · เขียน user story · จัด backlog · วางแผนหรือทบทวน sprint | **product-context** (ป้ายที่มาของข้อมูลผู้ใช้ → persona → เกณฑ์ยอมรับ → รอบ) → business-rules (ถ้าแตะเงิน สต็อก สิทธิ์ สถานะ) |
+| วางหรือจัดโครง repo · agent หลงหรือถามซ้ำ · ไฟล์คำสั่งยาวเกิน | **repo-blueprint** → conventions → architecture (ข้างในโฟลเดอร์โค้ด) |
+| ตั้ง CI/CD · ขึ้นระบบ · ปล่อยรุ่น · เขียน runbook | **delivery** → SHIP → CFG → OBS → data-migration (ถ้ามี migration) |
 | "ทำไมระบบถึงเป็นแบบนี้" | archaeology เท่านั้น ห้ามแก้โค้ดในรอบนั้น |
 | ตรวจสุขภาพทั้ง repo | `/nohell-dig` (ขุดประวัติ) → `detect-sqlserver.sql` (เฉพาะร้าน SQL Server) |
 
-**เลนส์ที่ติดมาทุกงานโดยไม่ต้องเลือก:** ponytail (ต้องเขียนไหม) · nohell กฎแกน 12 ข้อ · Ask Gate · Impact Map
+**เลนส์ที่ติดมาทุกงานโดยไม่ต้องเลือก:** ponytail (ต้องเขียนไหม) · nohell กฎแกน 12 ข้อ · Ask Gate · Impact Map · proof (ก่อนพูดว่าเสร็จ)
 
 **ก่อนเปิดแคตตาล็อกครั้งแรกในโปรเจกต์หนึ่ง ให้ตอบสี่ข้อนี้แล้วจดไว้** — ทุกข้อในแคตตาล็อกมีช่อง `ใช้กับ` การกรองครั้งเดียวตอนต้นประหยัดกว่าการอ่านข้ามข้อที่ไม่เกี่ยวทุกครั้ง
 
@@ -153,6 +161,9 @@ ASSUMED   เดา                                                   ← ห้
 - ถ้าต้องเปลี่ยน Impact Map ระหว่างทาง ให้เขียนเพิ่มลงไฟล์เดิม อย่าเปลี่ยนเงียบๆ
 
 ## ส่งงานอย่างไรให้คนที่ลืมไปแล้วอ่านรู้เรื่อง
+
+ก่อนเขียนรายงาน ให้ทำตาม `proof` ให้จบก่อน: รันตัวตรวจจริงในรอบนี้ ลองให้เทสแดง อ่าน diff ของตัวเอง และกวาดของค้าง
+บล็อกหลักฐานของ `proof` คือที่มาของบรรทัด "พิสูจน์ยังไง" ด้านล่าง ถ้าไม่มีผลรันจริงให้เขียนว่ายังไม่ได้พิสูจน์
 
 รายงานปิดงานยาวไม่เกินนี้:
 
