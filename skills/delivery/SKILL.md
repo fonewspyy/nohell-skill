@@ -212,5 +212,7 @@ environment:   <ขึ้นที่ไหน> · artifact <เลข commit>
 | หลักฐานว่างานเสร็จก่อนจะขึ้น | `proof` |
 | ย้ายข้อมูลที่มีคนใช้อยู่ | `data-migration` |
 | ที่อยู่ของ runbook และคำสั่งใน `scripts/` | `repo-blueprint` |
+| แพลตฟอร์มที่ขึ้นคือ Kubernetes | `kubernetes` |
+| ความลับของ pipeline การตรึง action การตรวจความปลอดภัยก่อนขึ้น และลำดับเมื่อเกิดเหตุด้านความปลอดภัย | `security` |
 | เริ่มโปรเจกต์ใหม่ทั้งกระบวนการ | `kickoff` (ไฟล์นี้คือเฟส 5) |
 | ข้อห้ามรายข้อของการขึ้นระบบและ config | หมวด SHIP และ CFG ใน `HELL-CATALOG.md` |

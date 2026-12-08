@@ -91,6 +91,101 @@
 
 ---
 
+## Kubernetes — เอกสารทางการ
+
+ที่มา: หน้าเอกสารที่ <https://kubernetes.io/docs/> ตามลิงก์ในแต่ละแถว เปิดอ่านเมื่อ 2026-12-08 ผ่านตัวอ่านหน้าเว็บที่สรุปเนื้อหากลับมา ไม่ได้เทียบคำต่อคำ
+ค่าตั้งต้นเปลี่ยนตามรุ่น ก่อนใช้ให้เปิดเอกสารของรุ่นที่ cluster รันอยู่ ทุกแถวถูกใช้ใน `kubernetes`
+
+| สิ่งที่เอกสารระบุ | หน้า |
+|---|---|
+| เก็บไฟล์ config ในระบบควบคุมรุ่นก่อน apply · Pod ที่สร้างเดี่ยว ๆ จะไม่ถูกจัดวางใหม่เมื่อเครื่องตาย ให้ใช้ Deployment หรือ StatefulSet | <https://kubernetes.io/docs/concepts/configuration/overview/> |
+| probe สามชนิด: startup (อีกสองตัวรอจนผ่าน) · liveness (ไม่ผ่านแล้ว kubelet รีสตาร์ท container) · readiness (ไม่ผ่านแล้วถูกถอดจากปลายทางของ Service โดยไม่รีสตาร์ท) · liveness ที่ตั้งผิดทำให้ล้มต่อเนื่องได้ | <https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/> |
+| request คือค่าที่ตัวจัดวางใช้และถูกจองไว้ · limit คือเพดาน · เกินเพดานหน่วยความจำถูกฆ่า · เกินเพดาน CPU ถูกหน่วง | <https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/> |
+| ระดับ QoS สามระดับ Guaranteed, Burstable, BestEffort และลำดับการถูกไล่ออกเริ่มจาก BestEffort | <https://kubernetes.io/docs/concepts/workloads/pods/pod-qos/> |
+| PodDisruptionBudget จำกัดจำนวน Pod ที่หายพร้อมกันจากการรบกวนที่ตั้งใจ กันการรบกวนที่ไม่ตั้งใจไม่ได้ แต่ยังนับรวมในงบ | <https://kubernetes.io/docs/concepts/workloads/pods/disruptions/> |
+| ชุด label ที่แนะนำ ขึ้นต้นด้วย `app.kubernetes.io/` | <https://kubernetes.io/docs/concepts/overview/working-with-objects/common-labels/> |
+| Deployment ใช้ RollingUpdate เป็นค่าตั้งต้น โดย `maxSurge` และ `maxUnavailable` อย่างละ 25% · `kubectl rollout status` และ `kubectl rollout undo` · ค่าตั้งต้นของ `revisionHistoryLimit` คือสิบ | <https://kubernetes.io/docs/concepts/workloads/controllers/deployment/> |
+| ตอนปิด Pod kubelet ส่ง TERM รอช่วงผ่อนผัน แล้วส่ง KILL | <https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/> |
+| Pod Security Standards สามระดับ และสิ่งที่ระดับ Restricted บังคับ | <https://kubernetes.io/docs/concepts/security/pod-security-standards/> |
+| Pod Security Admission ใช้ label ที่ namespace มีโหมด enforce, audit, warn | <https://kubernetes.io/docs/concepts/security/pod-security-admission/> |
+| รายการตรวจความปลอดภัย: สิทธิ์น้อยที่สุด · ปิดการ mount token ที่ไม่ใช้ · NetworkPolicy ปิดทั้งหมดต่อ namespace · อ้าง image ด้วย digest และเลี่ยง `latest` · ตั้งเพดานหน่วยความจำ | <https://kubernetes.io/docs/concepts/security/security-checklist/> |
+| Secret ถูกเก็บแบบ base64 ไม่เข้ารหัสใน etcd เป็นค่าตั้งต้น · เปิดการเข้ารหัสตอนเก็บ · ใช้ที่เก็บความลับภายนอก · ไม่ commit ไฟล์ Secret | <https://kubernetes.io/docs/concepts/security/secrets-good-practices/> |
+| Pod ไม่ถูกแยกเป็นค่าตั้งต้น · NetworkPolicy ต้องมี network plugin ที่รองรับ ไม่อย่างนั้นไม่มีผล | <https://kubernetes.io/docs/concepts/services-networking/network-policies/> |
+| RBAC: สิทธิ์น้อยที่สุด ผูกระดับ namespace ก่อน ไม่ใช้ wildcard เลี่ยง `cluster-admin` และ `system:masters` | <https://kubernetes.io/docs/concepts/security/rbac-good-practices/> |
+| ResourceQuota ต่อ namespace · เมื่อมีโควตา CPU หรือหน่วยความจำ Pod ต้องระบุ requests/limits · LimitRange ใส่ค่าตั้งต้นได้ | <https://kubernetes.io/docs/concepts/policy/resource-quotas/> |
+| Gateway API (GatewayClass, Gateway, HTTPRoute) ถูกอธิบายว่าเป็นตัวต่อจาก Ingress | <https://kubernetes.io/docs/concepts/services-networking/gateway/> |
+
+**ที่หาไม่เจอในหน้าที่เปิด และจึงไม่ถูกเขียนเป็นข้อเท็จจริงใน skill:** ค่าตั้งต้นของช่วงผ่อนผันตอนปิด Pod · ลำดับระหว่าง hook `preStop` กับสัญญาณ TERM ·
+จังหวะที่ Pod ถูกถอดจากปลายทางของ Service ตอนกำลังปิด · คำแนะนำเรื่อง PodDisruptionBudget กับงานที่มีตัวเดียว · คำสั่งดูผลต่างก่อน apply
+ค่าตั้งต้นที่ `kubernetes` ระบุว่าเป็นของไฟล์เอง (เช่นตั้งเพดานหน่วยความจำเท่ากับ request หรือให้ฐานข้อมูลอยู่นอก cluster) เป็นข้อเสนอของผู้เขียน ไม่ได้มาจากหน้าเหล่านี้
+
+## ความปลอดภัย — แหล่งที่ใช้ตรวจ
+
+ที่มา: หน้าเว็บตามลิงก์ในแต่ละแถว เปิดอ่านเมื่อ 2026-12-08 ผ่านตัวอ่านหน้าเว็บที่สรุปเนื้อหาให้ หน้าที่ยาวบางหน้าถูกตัดและอ่านส่วนท้ายผ่านบทสรุป
+ข้อที่เป็นแบบนั้นถูกระบุไว้ท้ายหัวข้อนี้และในรายการ "ยังไม่ได้ตรวจกับแหล่งต้นทาง" ของ `security` ทุกแถวถูกใช้ใน `skills/security/`
+
+| สิ่งที่แหล่งระบุ | หน้า |
+|---|---|
+| OWASP Top 10 ฉบับ 2025 สิบข้อตั้งแต่ Broken Access Control ถึง Mishandling of Exceptional Conditions และรายการป้องกันของข้อ Software Supply Chain Failures | <https://top10.owasp.org/2025/> |
+| OWASP API Security Top 10 ฉบับ 2023 สิบข้อ | <https://api-security.owasp.org/editions/2023/en/0x11-t10/> |
+| OWASP ASVS 5.0.0 เผยแพร่ 30 พ.ค. 2025 มีสิบเจ็ดบทและสามระดับ ระดับ 2 คือระดับที่แอปส่วนใหญ่ควรไปให้ถึง | <https://asvs.owasp.org/> · <https://github.com/OWASP/ASVS/tree/v5.0.0/5.0/en> |
+| OWASP Top 10 for LLM Applications ฉบับ 2025 รวมแนวทางลดความเสี่ยงของ Prompt Injection และ Excessive Agency | <https://genai.owasp.org/llm-top-10/> |
+| OWASP Top 10 for Agentic Applications ฉบับ 2026 เผยแพร่ 9 ธ.ค. 2025 | <https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/> |
+| OWASP Top 10 CI/CD Security Risks สิบข้อ | <https://owasp.org/www-project-top-10-ci-cd-security-risks/> |
+| Threat Modeling: คำถามสี่ข้อ STRIDE และทางตอบสี่ทาง | <https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html> |
+| Password Storage: Argon2id scrypt bcrypt PBKDF2 พร้อมค่าขั้นต่ำ salt และ pepper | <https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html> |
+| Authentication: ความยาวรหัสผ่าน ข้อความผิดพลาดแบบเดียว การจำกัดจำนวนครั้ง การยืนยันตัวตนซ้ำ | <https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html> |
+| Multifactor Authentication: เมื่อไหร่ต้องบังคับ ข้อจำกัดของ SMS การจัดการรหัสใช้ครั้งเดียว และการกู้ปัจจัย | <https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html> |
+| Forgot Password: กติกาของ token รีเซ็ตและคำตอบ | <https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html> |
+| Session Management: ธงของ cookie ความสุ่มของรหัส session การออกรหัสใหม่ และการหมดอายุ | <https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html> |
+| Authorization: ปฏิเสธเป็นค่าตั้งต้น ตรวจทุกคำขอ และเทสของตรรกะสิทธิ์ | <https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html> |
+| Input Validation: รูปกับความหมาย รายการอนุญาต เพดานขนาด และการตรวจฝั่ง server | <https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html> |
+| Cross Site Scripting Prevention: การเข้ารหัสตามบริบท sink ที่ปลอดภัย และทางหนีของ framework | <https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html> |
+| Cross-Site Request Forgery Prevention: token cookie คู่แบบมีลายเซ็น Fetch Metadata และขอบเขตของ SameSite | <https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html> |
+| Server Side Request Forgery Prevention: สองกรณี รายการอนุญาต และช่วงที่อยู่ที่ต้องปฏิเสธ | <https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html> |
+| File Upload: นามสกุล ชนิดจริง ชื่อไฟล์ ขนาด และที่เก็บ | <https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html> |
+| HTTP Headers: ค่าที่แนะนำของ header แต่ละตัว และ header ที่ควรลบ | <https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html> |
+| Cryptographic Storage: อัลกอริทึม โหมด ตัวสุ่ม และการจัดการกุญแจ | <https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html> |
+| Transport Layer Security: รุ่นที่เปิดได้ ใบรับรอง และการจัดการ HTTP ธรรมดา | <https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html> |
+| REST Security: กติกาของ JWT รหัสสถานะ และ API key | <https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html> |
+| Secrets Management: ที่เก็บกลาง การหมุน สิทธิ์อายุสั้นใน CI/CD และลำดับเมื่อหลุด | <https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html> |
+| Logging: เหตุการณ์ที่ต้องเขียน และข้อมูลที่ไม่ควรเขียนตรง ๆ | <https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html> |
+| NIST SP 800-63B-4: ความยาวรหัสผ่าน ไม่บังคับกฎผสมตัวอักษรและการเปลี่ยนตามรอบ รายการต้องห้าม และตัวเลือกที่กัน phishing | <https://pages.nist.gov/800-63-4/sp800-63b.html> |
+| NIST SSDF รุ่น 1.1 (SP 800-218) สี่กลุ่มแนวปฏิบัติ: เตรียมองค์กร ปกป้องซอฟต์แวร์ ผลิตซอฟต์แวร์ที่ปลอดภัย และตอบสนองต่อช่องโหว่ | <https://csrc.nist.gov/Projects/ssdf> |
+| NIST SP 800-61 ฉบับปรับปรุงครั้งที่ 3 เผยแพร่ เม.ย. 2025 แทนฉบับปี 2012 | <https://csrc.nist.gov/pubs/sp/800/61/r3/final> |
+| SLSA รุ่น 1.2 สถานะ Approved มีสาย Build สี่ระดับ (L0 ถึง L3) และสาย Source สี่ระดับ (L1 ถึง L4) | <https://slsa.dev/spec/v1.2/> |
+| CISA KEV: ใช้เป็นข้อมูลนำเข้าของการจัดลำดับแก้ช่องโหว่ | <https://www.cisa.gov/known-exploited-vulnerabilities-catalog> |
+| คู่มือ #StopRansomware ฉบับ ก.ย. 2023: backup ออฟไลน์ที่เข้ารหัสและทดสอบแล้ว การอัปเดตของที่หันออกอินเทอร์เน็ต MFA แบบกัน phishing และการไม่เปิดบริการอย่าง RDP สู่อินเทอร์เน็ต | <https://www.cisa.gov/stopransomware/ransomware-guide> |
+| ประกาศของ CISA เรื่องหนอน Shai-Hulud บน npm ลงวันที่ 23 ก.ย. 2025 และสิ่งที่แนะนำให้ทำ | <https://www.cisa.gov/news-events/alerts/2025/09/23/widespread-supply-chain-compromise-impacting-npm-ecosystem> |
+| แผนของ GitHub สำหรับ npm ลงวันที่ 22 ก.ย. 2025: trusted publishing token อายุสั้น และ 2FA แบบ FIDO | <https://github.blog/security/supply-chain-security/our-plan-for-a-more-secure-npm-supply-chain/> |
+| `npm ci` และ `ignore-scripts` | <https://docs.npmjs.com/cli/v11/commands/npm-ci> |
+| หน้าสรุปรายงาน DBIR ปี 2026 ของ Verizon: 31% ของเหตุข้อมูลรั่วเริ่มจากช่องโหว่ของซอฟต์แวร์ และ 48% มี ransomware เกี่ยวข้อง | <https://www.verizon.com/business/resources/reports/dbir/> |
+| GitHub: ลำดับเมื่อ push ความลับเข้า repo และสิ่งที่ยังเหลือหลังเขียนประวัติใหม่ | <https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository> |
+| GitHub: ตัวเลือกของ protected branch | <https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches> |
+| GitHub: push protection กันการ push ที่มีความลับก่อนถึง repo | <https://docs.github.com/en/code-security/secret-scanning/introduction/about-push-protection> |
+| GitHub: pull request อัปเดตความปลอดภัยของ Dependabot | <https://docs.github.com/en/code-security/dependabot/dependabot-security-updates/about-dependabot-security-updates> |
+| GitHub Actions: การใช้อย่างปลอดภัย (ตรึง action ด้วย SHA เต็ม สิทธิ์ของ token OIDC และการกันการแทรกสคริปต์) | <https://docs.github.com/en/actions/reference/security/secure-use> |
+| Claude Code: โหมดสิทธิ์ การกัน prompt injection และข้อจำกัดของขอบเขตโฟลเดอร์ทำงาน | <https://code.claude.com/docs/en/security> |
+| Claude Code: กฎ allow ask deny ลำดับของกฎ และตัวอย่างกฎ deny ของไฟล์ความลับ | <https://code.claude.com/docs/en/permissions> |
+| Claude Code: sandbox จำกัดอะไร และไม่ทำงานบน Windows โดยตรง | <https://code.claude.com/docs/en/sandboxing> |
+
+**อ่านผ่านบทสรุป ยังไม่ได้เทียบคำต่อคำ:** ตัวเลขเวลาของ session · บางส่วนของหน้า CSRF Authentication และ Multifactor Authentication ·
+ลำดับขั้นแรกของการรับเหตุ ransomware ในคู่มือของ CISA
+
+**ที่หาไม่เจอหรือเปิดไม่สำเร็จ และจึงไม่ถูกเขียนเป็นข้อเท็จจริงใน skill:** เนื้อหาของ NIST SP 800-61 ฉบับปรับปรุงครั้งที่ 3 ·
+หน้าที่หกอย่างของ NIST CSF 2.0 · สถานะของ NIST SP 800-63B-4 · ป้ายว่า OWASP Top 10 ฉบับ 2025 เป็นฉบับสมบูรณ์หรือไม่ ·
+กรอบเวลาแจ้งเหตุตาม PDPA จากหน้าของ สคส. (ตัวเลขใน `PDPA-08` มาจากแหล่งรองตามที่หมวดนั้นจดไว้) ·
+ส่วนแบ่งของ phishing บุคคลที่สาม และรหัสผ่านที่ถูกขโมยในรายงาน DBIR
+
+**แหล่งรองที่อ่านเพื่อดูความครอบคลุม ไม่ได้ใช้เป็นแหล่งของข้อเท็จจริง:** <https://github.com/pitimon/claude-cybersecurity-skill>
+เป็นชุดเอกสารอ้างอิงด้านความปลอดภัยยี่สิบสองโดเมน เขียนให้ทีมเฝ้าระวัง ทีมกำกับดูแล และที่ปรึกษา repo นั้นไม่มีไฟล์ LICENSE จึงไม่ได้คัดลอกเนื้อหา
+หัวข้อที่การอ่านครั้งนี้ทำให้เพิ่มเข้า `security` คือการให้ตัวสแกนล้มเฉพาะข้อที่พบใหม่ วงจรชีวิตของบัญชีของเครื่อง วันหมดอายุของการยอมรับความเสี่ยง
+การค้นหาช่องโหว่แบบเดียวกันหลังเหตุ และการบันทึกการเรียกเครื่องมือของ agent
+ทะเบียนมาตรฐานของ repo นั้นทบทวนล่าสุดเมื่อ 2026-02-22 บางรายการจึงเก่ากว่าที่ตรวจในรอบนี้ เช่น OWASP Top 10 ที่ยังเป็นฉบับ 2021
+ทีมที่ต้องการความลึกรายโดเมนเกินขอบเขตของ `security` ใช้ชุดนั้นคู่กันได้ โดยตรวจตัวเลขทางกฎหมายกับตัวบทก่อนอ้าง
+
+---
+
 ## สิ่งที่ชุดนี้ทำต่างจากต้นทาง
 
 | ต้นทาง | ชุดนี้ | เพราะ |

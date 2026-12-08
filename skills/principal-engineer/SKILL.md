@@ -108,6 +108,8 @@ ASSUMED   เดา                                                   ← ห้
 | แก้บั๊ก | archaeology → business-rules (บั๊กหรือกฎที่ตั้งใจ?) → **test-integrity** (เทสที่แดงเพราะบั๊กนี้ต้องมีก่อนแก้) → nohell core → หมวดตามอาการ → TEST-14 (ทิ้งเทสกันซ้ำ) |
 | "SP ช้า" / งาน performance | archaeology → SQL → DATA → PERF → TEST → SSOT (ถ้าเจอของซ้ำระหว่างทาง) |
 | รีแฟกเตอร์ / รวมโค้ด | archaeology → SSOT (วง C) → LEG → TEST-08 characterization → ponytail |
+| ออกแบบระบบใหม่ทั้งตัว · เลือกสถาปัตยกรรม · มีคนเสนอเพิ่มแคช คิว service หรือชั้นใหม่ | **system-design** (วัดขนาด → รูปทรงตามระดับ → ตัดสินทีละชั้น → ตารางหลักฐานก่อนเพิ่มความซับซ้อน) → architecture → ARCH → API |
+| ออกแบบตารางหรือฐานข้อมูลใหม่ | **data-modeling** (ศัพท์ธุรกิจ → เจ้าของความจริง → คีย์ → constraint → ประวัติ → ดัชนี) → conventions → DATA → business-rules |
 | เพิ่มโมดูลใหม่ · ไม่รู้ว่าโค้ดนี้ควรอยู่ที่ไหน · แยกของที่โตเกิน | **architecture** (ตามโครงเดิมก่อน → ทิศ dependency → สัญญาที่ขอบ → ADR) → ARCH → SSOT → ponytail |
 | เขียนหรือแก้เทส · เทสแดง · CI แดง | **test-integrity** (เทสผิดหรือโค้ดผิด ตัดสินจาก requirement) → TEST → business-rules (ค่าที่คาดหวังมาจากกฎข้อไหน) |
 | ต่อระบบภายนอก (SAP/API/webhook) | INT → API → ERR → TXN (idempotency) → OBS → SEC |
@@ -116,10 +118,13 @@ ASSUMED   เดา                                                   ← ห้
 | ย้ายข้อมูลข้ามตาราง/ฐาน · รวมสองตารางที่เก็บเรื่องเดียวกัน | **data-migration** → archaeology (ของเดิมทำงานยังไง) → SSOT วง C → business-rules (นิยามฟิลด์ที่จะย้าย) |
 | ทำฟอร์ม · PDF · เอกสารที่คนอ่าน พิมพ์ หรือเซ็น | **document-craft** (หาเอกสารจริงที่ใช้อยู่ → วางหน้า → ที่มาของตัวเลข → render แล้วเปิดดู) → FILE → TIME → business-rules |
 | ทำรายงาน / export | **document-craft** (ถ้าผลลัพธ์มีคนอ่านหรือพิมพ์) → FILE → TIME → PERF → SEC-14 (masking) → business-rules (ตัวเลขต้องมาจากแหล่งเดียวกับหน้าจอ) |
+| รับงานหรือ repo ต่อจากคนอื่น · งานค้างไม่เสร็จ · งานมีบั๊ก · โครงเละ | **takeover** (ทำให้รันได้ → บัญชีของที่มี → ตาข่าย → ตัดสินทีละส่วน → รวมของซ้ำ → จัดโครง) → archaeology → SSOT (วง C) → LEG → repo-blueprint |
 | เริ่มโปรเจกต์หรือระบบใหม่ | **kickoff** (สัมภาษณ์ → กฎธุรกิจ → ทางเลือก → โครงเดินได้ → โครง repo → ส่งมอบ) |
 | ฟีเจอร์ที่ยังไม่รู้ว่าทำให้ใคร · เขียน user story · จัด backlog · วางแผนหรือทบทวน sprint | **product-context** (ป้ายที่มาของข้อมูลผู้ใช้ → persona → เกณฑ์ยอมรับ → รอบ) → business-rules (ถ้าแตะเงิน สต็อก สิทธิ์ สถานะ) |
 | วางหรือจัดโครง repo · agent หลงหรือถามซ้ำ · ไฟล์คำสั่งยาวเกิน | **repo-blueprint** → conventions → architecture (ข้างในโฟลเดอร์โค้ด) |
 | ตั้ง CI/CD · ขึ้นระบบ · ปล่อยรุ่น · เขียน runbook | **delivery** → SHIP → CFG → OBS → data-migration (ถ้ามี migration) |
+| เขียนหรือรีวิว manifest ของ Kubernetes · จะย้ายขึ้น Kubernetes · มีคนเสนอให้ใช้ | **kubernetes** (ต้องใช้ไหม → สัญญาของแอป → ค่าพื้นฐานของ manifest → รั้วของ cluster) → delivery → SHIP → CFG → SEC → OBS |
+| งานแตะ login สิทธิ์ ความลับ การอัปโหลดไฟล์ หรือ endpoint ที่เปิดออกนอก · รีวิวความปลอดภัยก่อนขึ้น · ตั้งค่า repo และ pipeline · ให้สิทธิ์เครื่องมือแก่ agent · สงสัยว่าถูกเจาะหรือความลับหลุด | **security** (จัดระดับ → แบบจำลองภัย → ตัวตนและสิทธิ์ → ข้อมูลที่ข้ามขอบ → ความลับ → dependency และ pipeline → ตรวจก่อนขึ้น → รับเหตุ) → SEC → PDPA (ถ้ามีข้อมูลส่วนบุคคล) → OBS-11 |
 | "ทำไมระบบถึงเป็นแบบนี้" | archaeology เท่านั้น ห้ามแก้โค้ดในรอบนั้น |
 | ตรวจสุขภาพทั้ง repo | `/nohell-dig` (ขุดประวัติ) → `detect-sqlserver.sql` (เฉพาะร้าน SQL Server) |
 

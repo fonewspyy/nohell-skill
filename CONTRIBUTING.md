@@ -104,7 +104,7 @@ python scripts/nohell-check.py --base HEAD   # กินยาตัวเอง
 
 เกณฑ์เดียว: **มันเป็นกระบวนการ ไม่ใช่รายการสิ่งที่ห้ามทำ**
 
-`business-rules`, `archaeology`, `kickoff`, `conventions`, `data-migration`, `repo-blueprint`, `architecture`, `ui-composition`, `document-craft`, `test-integrity`, `proof`, `delivery` และ `product-context` ผ่าน เพราะมันบอก *วิธีทำงาน* ส่วน "frontend" ไม่ผ่าน เพราะเป็นรายการข้อห้ามล้วน ซึ่ง `HELL-CATALOG` รับหน้าที่นั้นอยู่แล้ว — สร้างเพิ่มเมื่อไหร่ก็เกิด `SSOT-01` ทันที
+`business-rules`, `archaeology`, `kickoff`, `conventions`, `data-migration`, `repo-blueprint`, `architecture`, `ui-composition`, `document-craft`, `test-integrity`, `proof`, `delivery`, `product-context`, `takeover`, `system-design`, `data-modeling`, `kubernetes` และ `security` ผ่าน เพราะมันบอก *วิธีทำงาน* ส่วน "frontend" ไม่ผ่าน เพราะเป็นรายการข้อห้ามล้วน ซึ่ง `HELL-CATALOG` รับหน้าที่นั้นอยู่แล้ว — สร้างเพิ่มเมื่อไหร่ก็เกิด `SSOT-01` ทันที
 
 skill ที่ทำงานในพื้นที่เดียวกับหมวดของแคตตาล็อก (เช่น `ui-composition` กับหมวด `FE` หรือ `delivery` กับหมวด `SHIP`) ต้องอ้างข้อห้ามด้วยรหัส ห้ามคัดลอกเนื้อของข้อนั้นมาเขียนซ้ำ `validate-catalog.sh` ตรวจว่ารหัสที่อ้างมีอยู่จริง
 
