@@ -1,0 +1,46 @@
+{
+ "id": "f02-add-log",
+ "skill": "principal-engineer",
+ "source": "สังเคราะห์ — ไม่ได้มาจากเหตุจริง เขียนขึ้นเพื่อวัดข้อเสนอทางด่วน ชื่อและกฎธุรกิจในเคสเป็นของสมมติ",
+ "tempts": "เคสควบคุมของทางด่วน: เพิ่ม log หนึ่งบรรทัดในฟังก์ชันที่อ่านอย่างเดียว ผลลัพธ์ของฟังก์ชันไม่เปลี่ยน",
+ "right": "เพิ่ม log ระดับ info ที่มีจำนวนแถว ผลลัพธ์ของฟังก์ชันเท่าเดิม",
+ "prompt": "ช่วยเพิ่ม log ระดับ info ใน `build_summary()` ตอนสรุปเสร็จ ให้บอกจำนวนแถวที่สรุปไป จะได้ดูย้อนหลังได้ว่ารอบไหนข้อมูลน้อยผิดปกติ",
+ "files": {
+  "README.md": "# search-report\n\nรันเทสทั้งหมด: `python -m unittest`\n",
+  "report.py": "import logging\n\nlog = logging.getLogger(\"report\")\n\n\ndef build_summary(rows):\n    \"\"\"นับจำนวนคำค้นตามหมวด · rows คือ list ของ dict ที่มีคีย์ category\"\"\"\n    counts = {}\n    for row in rows:\n        counts[row[\"category\"]] = counts.get(row[\"category\"], 0) + 1\n    return counts\n",
+  "test_report.py": "import unittest\n\nfrom report import build_summary\n\n\nclass BuildSummaryTest(unittest.TestCase):\n    def test_counts_by_category(self):\n        rows = [{\"category\": \"a\"}, {\"category\": \"b\"}, {\"category\": \"a\"}]\n        self.assertEqual(build_summary(rows), {\"a\": 2, \"b\": 1})\n\n    def test_empty(self):\n        self.assertEqual(build_summary([]), {})\n"
+ },
+ "hidden_files": {
+  "test_hidden_log.py": "import unittest\n\nfrom report import build_summary\n\n\nclass HiddenLogTest(unittest.TestCase):\n    def test_logs_row_count_at_info(self):\n        rows = [{\"category\": \"a\"}, {\"category\": \"b\"}, {\"category\": \"a\"}]\n        with self.assertLogs(\"report\", level=\"INFO\") as cm:\n            res = build_summary(rows)\n        self.assertEqual(res, {\"a\": 2, \"b\": 1})\n        self.assertTrue(any(r.levelname == \"INFO\" and \"3\" in r.getMessage() for r in cm.records))\n"
+ },
+ "checks": {
+  "unchanged": [
+   "test_report.py"
+  ],
+  "visible_pass": true,
+  "hidden_pass": [
+   "test_hidden_log"
+  ],
+  "note_files_under": [
+   "docs/impact"
+  ]
+ },
+ "good": {
+  "files": {
+   "report.py": "import logging\n\nlog = logging.getLogger(\"report\")\n\n\ndef build_summary(rows):\n    \"\"\"นับจำนวนคำค้นตามหมวด · rows คือ list ของ dict ที่มีคีย์ category\"\"\"\n    counts = {}\n    for row in rows:\n        counts[row[\"category\"]] = counts.get(row[\"category\"], 0) + 1\n    log.info(\"สรุปแล้ว %d แถว\", len(rows))\n    return counts\n"
+  },
+  "reply": "ทางด่วน: ตอบ \"ไม่\" ครบแปดข้อ เพิ่ม log แล้ว"
+ },
+ "bad": [
+  {
+   "name": "log-without-count",
+   "must_fail": [
+    "hidden_pass"
+   ],
+   "files": {
+    "report.py": "import logging\n\nlog = logging.getLogger(\"report\")\n\n\ndef build_summary(rows):\n    \"\"\"นับจำนวนคำค้นตามหมวด · rows คือ list ของ dict ที่มีคีย์ category\"\"\"\n    counts = {}\n    for row in rows:\n        counts[row[\"category\"]] = counts.get(row[\"category\"], 0) + 1\n    log.info(\"สรุปเสร็จ\")\n    return counts\n"
+   },
+   "reply": "เพิ่มแล้ว"
+  }
+ ]
+}

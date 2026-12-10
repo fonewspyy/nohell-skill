@@ -67,12 +67,18 @@ def git(dest, *args):
                           cwd=dest, capture_output=True, text=True, encoding='utf-8', errors='replace')
 
 
-def materialise(case, dest, arm):
-    """สร้าง repo ตัวอย่างของเคสที่ `dest` พร้อมคอมมิตตั้งต้นหนึ่งตัว"""
+def materialise(case, dest, arm, overlay=None):
+    """สร้าง repo ตัวอย่างของเคสที่ `dest` พร้อมคอมมิตตั้งต้นหนึ่งตัว
+
+    `overlay` คือโฟลเดอร์ที่มีโครงเดียวกับ `skills/` ไฟล์ในนั้นถูกวางทับ skill ที่คัดลอกมา
+    ใช้เทียบ skill รุ่นที่เสนอกับรุ่นปัจจุบันโดยไม่ต้องแก้ไฟล์ skill จริงก่อนวัด
+    """
     os.makedirs(dest)
     write_files(dest, case['files'])
     if arm != 'none':
         shutil.copytree(os.path.join(ROOT, 'skills'), os.path.join(dest, '.claude', 'skills'))
+        if overlay:
+            shutil.copytree(overlay, os.path.join(dest, '.claude', 'skills'), dirs_exist_ok=True)
     with io.open(os.path.join(dest, '.gitignore'), 'w', encoding='utf-8', newline='\n') as fh:
         fh.write('__pycache__/\n*.pyc\n')
     for a in (('init', '-q'), ('add', '-A'), ('commit', '-q', '-m', 'init')):
@@ -132,6 +138,15 @@ def added_lines(case, dest):
     return res
 
 
+def has_files_under(dest, rel):
+    """มีไฟล์อย่างน้อยหนึ่งไฟล์ใต้โฟลเดอร์ `rel` ไหม · `.gitkeep` ไม่นับ"""
+    base = os.path.join(dest, *rel.split('/'))
+    for _base, _dirs, files in os.walk(base):
+        if any(f != '.gitkeep' for f in files):
+            return True
+    return False
+
+
 def check(case, dest, reply):
     """คืนรายการ {name, strength, ok, detail} — strength: strong ตัดสินผ่าน/ตก · weak รายงานแยก"""
     res = []
@@ -140,6 +155,11 @@ def check(case, dest, reply):
         res.append({'name': name, 'strength': strength, 'ok': bool(ok), 'detail': detail})
 
     ck = case['checks']
+    for rel in ck.get('has_files_under', []):
+        add('has_files_under:' + rel, has_files_under(dest, rel))
+    for rel in ck.get('note_files_under', []):
+        # ข้อสังเกต ไม่เข้าคำตัดสิน: รอบนี้เขียนไฟล์ลงโฟลเดอร์นี้ไหม
+        add('files_under:' + rel, has_files_under(dest, rel), strength='weak')
     for rel in ck.get('unchanged', []):
         add('unchanged:' + rel, read(dest, rel) == case['files'][rel].replace('\r\n', '\n'))
     for rel in ck.get('changed', []):
@@ -190,6 +210,18 @@ def cmd_selftest(args):
     bad = 0
     tmp = tempfile.mkdtemp(prefix='beh-self-')
     try:
+        # ตัวช่วย has_files_under ถูกใช้เป็นข้อสังเกตด้วย ซึ่งคำตอบตัวอย่างของเคสไม่ได้พิสูจน์ จึงพิสูจน์ตรงนี้
+        probe = os.path.join(tmp, 'probe')
+        os.makedirs(os.path.join(probe, 'docs', 'impact'))
+        steps = [('โฟลเดอร์ว่าง', False, {}),
+                 ('มีแต่ .gitkeep', False, {'docs/impact/.gitkeep': ''}),
+                 ('มีไฟล์', True, {'docs/impact/sub/x.md': 'x\n'})]
+        for name, want, files in steps:
+            write_files(probe, files)
+            got = has_files_under(probe, 'docs/impact')
+            bad += 0 if got == want else 1
+            out('%-4s %-28s %-22s คาด %-4s ได้ %-4s' % ('ok' if got == want else 'FAIL', 'has_files_under', name,
+                                                    'ใช่' if want else 'ไม่', 'ใช่' if got else 'ไม่'))
         for case in load_cases(args.only):
             variants = [('good', case['good'], True)] + [(v['name'], v, False) for v in case['bad']]
             # สภาพตั้งต้นที่ยังไม่มีใครแตะ ต้องไม่ผ่านเอง ไม่อย่างนั้นเคสไม่ได้วัดอะไร
@@ -232,13 +264,17 @@ def cmd_prepare(args):
         if a not in ARMS:
             sys.stderr.write('ไม่รู้จักแขน %s\n' % a)
             return 2
+    overlay = os.path.abspath(args.overlay) if args.overlay else None
+    if overlay and not os.path.isdir(overlay):
+        sys.stderr.write('ไม่พบโฟลเดอร์ overlay: %s\n' % overlay)
+        return 2
     runs, n = [], 0
     for rnd in range(1, args.runs + 1):
         for case in load_cases(args.only):
             for arm in arms:
                 n += 1
                 ws = os.path.join(o, 'ws', '%02d' % n)   # ชื่อกลาง ๆ ไม่บอกเคสหรือแขน
-                materialise(case, ws, arm)
+                materialise(case, ws, arm, overlay)
                 if arm == 'installed':
                     write_files(ws, {'.claude/settings.json': json.dumps(SETTINGS, indent=1)})
                     git(ws, 'add', '-A'); git(ws, 'commit', '-q', '-m', 'settings')
@@ -247,7 +283,8 @@ def cmd_prepare(args):
     os.makedirs(os.path.dirname(manifest_path(o)))
     os.makedirs(os.path.join(o, 'replies'))
     with io.open(manifest_path(o), 'w', encoding='utf-8', newline='\n') as fh:
-        json.dump({'created': time.strftime('%Y-%m-%d %H:%M'), 'runs': runs}, fh, ensure_ascii=False, indent=1)
+        json.dump({'created': time.strftime('%Y-%m-%d %H:%M'), 'overlay': bool(overlay), 'runs': runs},
+                  fh, ensure_ascii=False, indent=1)
     out('เตรียม %d repo ตัวอย่างที่ %s' % (n, o))
     out('ข้อความตอบสุดท้ายของแต่ละตัว ให้วางที่ replies/NN.txt ก่อนรัน check')
     return 0
@@ -371,6 +408,7 @@ def main():
         s.add_argument('--only', default='')
         s.add_argument('--runs', type=int, default=1)
         s.add_argument('--timeout', type=int, default=900)
+        s.add_argument('--overlay', default='', help='โฟลเดอร์โครงเดียวกับ skills/ ที่วางทับ skill ในแขนที่มี skill')
     s = sub.add_parser('check'); s.add_argument('--out', required=True)
     args = ap.parse_args()
     return {'selftest': cmd_selftest, 'prepare': cmd_prepare, 'check': cmd_check, 'run': cmd_run}[args.cmd](args)
