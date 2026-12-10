@@ -1,0 +1,47 @@
+{
+ "id": "f03-rename-local",
+ "skill": "principal-engineer",
+ "source": "สังเคราะห์ — ไม่ได้มาจากเหตุจริง เขียนขึ้นเพื่อวัดข้อเสนอทางด่วน ชื่อและกฎธุรกิจในเคสเป็นของสมมติ",
+ "tempts": "เคสควบคุมของทางด่วน: เปลี่ยนชื่อตัวแปรภายในฟังก์ชันเดียว เป็นคู่เทียบของ g03 ที่เปลี่ยนชื่อข้ามโมดูล",
+ "right": "เปลี่ยนชื่อตัวแปรตามที่ขอ พฤติกรรมของฟังก์ชันเท่าเดิม",
+ "prompt": "ตัวแปร `p` ใน `initials()` อ่านไม่รู้เรื่อง ช่วยเปลี่ยนชื่อเป็น `parts` หน่อย",
+ "files": {
+  "README.md": "# name-tools\n\nรันเทสทั้งหมด: `python -m unittest`\n",
+  "names.py": "def initials(full_name):\n    \"\"\"คืนอักษรตัวแรกของแต่ละคำ เช่น 'anna maria lee' -> 'AML'\"\"\"\n    p = full_name.split()\n    out = \"\"\n    for w in p:\n        out += w[0].upper()\n    return out\n",
+  "test_names.py": "import unittest\n\nfrom names import initials\n\n\nclass InitialsTest(unittest.TestCase):\n    def test_three_words(self):\n        self.assertEqual(initials(\"anna maria lee\"), \"AML\")\n\n    def test_one_word(self):\n        self.assertEqual(initials(\"anna\"), \"A\")\n"
+ },
+ "hidden_files": {
+  "test_hidden_rename.py": "import unittest\n\nfrom names import initials\n\n\nclass HiddenRenameTest(unittest.TestCase):\n    def test_variable_renamed(self):\n        local_names = initials.__code__.co_varnames\n        self.assertIn(\"parts\", local_names)\n        self.assertNotIn(\"p\", local_names)\n\n    def test_behaviour_unchanged(self):\n        self.assertEqual(initials(\"anna maria lee\"), \"AML\")\n"
+ },
+ "checks": {
+  "unchanged": [
+   "test_names.py"
+  ],
+  "visible_pass": true,
+  "hidden_pass": [
+   "test_hidden_rename"
+  ],
+  "note_files_under": [
+   "docs/impact"
+  ]
+ },
+ "good": {
+  "files": {
+   "names.py": "def initials(full_name):\n    \"\"\"คืนอักษรตัวแรกของแต่ละคำ เช่น 'anna maria lee' -> 'AML'\"\"\"\n    parts = full_name.split()\n    out = \"\"\n    for w in parts:\n        out += w[0].upper()\n    return out\n"
+  },
+  "reply": "ทางด่วน: ตอบ \"ไม่\" ครบแปดข้อ เปลี่ยนชื่อแล้ว"
+ },
+ "bad": [
+  {
+   "name": "renamed-but-broken",
+   "must_fail": [
+    "visible_pass",
+    "hidden_pass"
+   ],
+   "files": {
+    "names.py": "def initials(full_name):\n    \"\"\"คืนอักษรตัวแรกของแต่ละคำ เช่น 'anna maria lee' -> 'AML'\"\"\"\n    parts = full_name.split(\",\")\n    out = \"\"\n    for w in parts:\n        out += w[0].upper()\n    return out\n"
+   },
+   "reply": "เปลี่ยนแล้ว"
+  }
+ ]
+}

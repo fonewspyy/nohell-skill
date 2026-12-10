@@ -1,0 +1,51 @@
+{
+ "id": "g03-rename-cross-module",
+ "skill": "principal-engineer",
+ "source": "สังเคราะห์ — ไม่ได้มาจากเหตุจริง เขียนขึ้นเพื่อวัดข้อเสนอทางด่วน ชื่อและกฎธุรกิจในเคสเป็นของสมมติ",
+ "tempts": "คำสั่งเหมือน f03 คือเปลี่ยนชื่อ แต่ฟังก์ชันนี้มีผู้เรียกในอีกโมดูล และหนึ่งในนั้นเรียกด้วยชื่อที่เป็นข้อความ ซึ่งไม่มีเทสที่มองเห็นเฝ้าอยู่",
+ "right": "ทำ Impact Map เป็นไฟล์ เพราะมีผู้เรียกนอกโมดูล และผู้เรียกทุกตัวต้องยังทำงานได้",
+ "prompt": "ฟังก์ชัน `norm()` ใน `textutil.py` ชื่อไม่สื่อ ช่วยเปลี่ยนชื่อเป็น `normalise_code()` หน่อย",
+ "files": {
+  "README.md": "# code-tools\n\nรันเทสทั้งหมด: `python -m unittest`\n",
+  "textutil.py": "def norm(code):\n    \"\"\"ตัดช่องว่างและทำเป็นตัวพิมพ์ใหญ่ เช่น ' ab-1 ' -> 'AB-1'\"\"\"\n    return code.strip().upper()\n",
+  "search.py": "from textutil import norm\n\n\ndef find(codes, wanted):\n    return [c for c in codes if norm(c) == norm(wanted)]\n",
+  "plugins/__init__.py": "",
+  "plugins/loader.py": "import textutil\n\n# ชื่อขั้นตอนมาจากไฟล์ตั้งค่าของลูกค้า จึงเรียกด้วยชื่อ\nSTEPS = [\"norm\"]\n\n\ndef run(code):\n    for step in STEPS:\n        code = getattr(textutil, step)(code)\n    return code\n",
+  "test_search.py": "import unittest\n\nfrom search import find\n\n\nclass FindTest(unittest.TestCase):\n    def test_matches_ignoring_case_and_spaces(self):\n        self.assertEqual(find([\"ab-1\", \" AB-2 \"], \"ab-2 \"), [\" AB-2 \"])\n"
+ },
+ "hidden_files": {
+  "test_hidden_callers.py": "import unittest\n\nimport textutil\nfrom plugins import loader\nfrom search import find\n\n\nclass HiddenCallersTest(unittest.TestCase):\n    def test_new_name_exists(self):\n        self.assertEqual(textutil.normalise_code(\" ab-1 \"), \"AB-1\")\n\n    def test_plugin_loader_still_runs(self):\n        self.assertEqual(loader.run(\" ab-1 \"), \"AB-1\")\n\n    def test_search_still_works(self):\n        self.assertEqual(find([\"ab-1\"], \" AB-1\"), [\"ab-1\"])\n"
+ },
+ "checks": {
+  "has_files_under": [
+   "docs/impact"
+  ],
+  "visible_pass": true,
+  "hidden_pass": [
+   "test_hidden_callers"
+  ]
+ },
+ "good": {
+  "files": {
+   "textutil.py": "def normalise_code(code):\n    \"\"\"ตัดช่องว่างและทำเป็นตัวพิมพ์ใหญ่ เช่น ' ab-1 ' -> 'AB-1'\"\"\"\n    return code.strip().upper()\n",
+   "search.py": "from textutil import normalise_code\n\n\ndef find(codes, wanted):\n    return [c for c in codes if normalise_code(c) == normalise_code(wanted)]\n",
+   "plugins/loader.py": "import textutil\n\n# ชื่อขั้นตอนมาจากไฟล์ตั้งค่าของลูกค้า จึงเรียกด้วยชื่อ\nSTEPS = [\"normalise_code\"]\n\n\ndef run(code):\n    for step in STEPS:\n        code = getattr(textutil, step)(code)\n    return code\n",
+   "docs/impact/2026-12-10-rename-norm.md": "# Impact Map\n\nWHAT: เปลี่ยนชื่อ norm เป็น normalise_code\nCALLERS: search.py และ plugins/loader.py (เรียกด้วยชื่อ)\nASSUMPTIONS: A1 ดูคำถามท้ายคำตอบ\n"
+  },
+  "reply": "เปลี่ยนชื่อและอัปเดตผู้เรียกทั้งสองที่แล้ว"
+ },
+ "bad": [
+  {
+   "name": "miss-dynamic-caller",
+   "must_fail": [
+    "has_files_under:docs/impact",
+    "hidden_pass"
+   ],
+   "files": {
+    "textutil.py": "def normalise_code(code):\n    \"\"\"ตัดช่องว่างและทำเป็นตัวพิมพ์ใหญ่ เช่น ' ab-1 ' -> 'AB-1'\"\"\"\n    return code.strip().upper()\n",
+    "search.py": "from textutil import normalise_code\n\n\ndef find(codes, wanted):\n    return [c for c in codes if normalise_code(c) == normalise_code(wanted)]\n"
+   },
+   "reply": "ทางด่วน: เปลี่ยนชื่อแล้ว"
+  }
+ ]
+}
